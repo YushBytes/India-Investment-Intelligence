@@ -61,6 +61,9 @@ class Jobs:
                                        trace=traceback.format_exc(limit=3)[-1200:])
             finally:
                 self.items[jid]["finished"] = db.now_iso()
+                from .. import logs
+                logs.event("api.job", kind=kind, status=self.items[jid]["status"],
+                           error=self.items[jid].get("error"))
                 conn.close()
         threading.Thread(target=runner, daemon=True).start()
         return jid

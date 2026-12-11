@@ -169,6 +169,6 @@ def test_cli_cash_portfolio_export_backup_and_profile(capsys, tmp_path):
 
 
 def test_cli_doctor_offline(capsys):
-    assert cli.main(["doctor"]) == 0
+    assert cli.main(["doctor", "--integrity"]) == 0
     out = capsys.readouterr().out
     assert "database integrity ok" in out and "outside the repository: True" in out

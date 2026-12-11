@@ -1,9 +1,12 @@
-# Exact versions verified together on Python 3.14, Windows 11, 11 December 2026.
+# Exact versions verified together on Python 3.14, Windows 11, 11 December 2026,
+# and audited with pip-audit on that date (no known vulnerabilities).
 # pyproject.toml carries the compatible ranges; this file pins a known-good set.
 numpy==2.5.0
 pandas==3.0.3
 scipy==1.18.1
 scikit-learn==1.9.1
+joblib==1.6.0
 pydantic==2.12.0
-fastapi==0.115.6
-uvicorn==0.34.0
+fastapi==0.167.0
+starlette==1.10.0
+uvicorn==0.56.0

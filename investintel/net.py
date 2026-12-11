@@ -246,6 +246,9 @@ class Fetcher:
             stats.failures += 1
             stats.last_error = retry_mod._safe(exc)
             breaker.failure(self.clock())
+            from . import logs
+            logs.event("source.failure", 30, source=source_name, error=stats.last_error,
+                       circuit_open=breaker.opened_at is not None)
             raise SourceUnavailable(f"{source_name}: {stats.last_error}") from None
         breaker.success()
         fetched = self.clock()

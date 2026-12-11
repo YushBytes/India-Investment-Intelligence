@@ -64,9 +64,12 @@ def cmd_doctor(args) -> int:
     print(f"  ok    data folder {home} (outside the repository: {not paths.inside_repo(home)})")
     conn = args.conn
     print(f"  ok    database schema version {db.current_version(conn)} of {db.LATEST}")
-    integrity = conn.execute("PRAGMA integrity_check").fetchone()[0]
-    print(f"  {'ok  ' if integrity == 'ok' else 'FAIL'}  database integrity {integrity}")
-    ok &= integrity == "ok"
+    if args.integrity:   # a full scan: minutes on a large price store, so on request
+        integrity = conn.execute("PRAGMA integrity_check").fetchone()[0]
+        print(f"  {'ok  ' if integrity == 'ok' else 'FAIL'}  database integrity {integrity}")
+        ok &= integrity == "ok"
+    else:
+        print("  info  database integrity not scanned (add --integrity for a full check)")
     n = conn.execute("SELECT COUNT(*) FROM price_meta").fetchone()[0]
     last = conn.execute("SELECT MAX(last_day) FROM price_meta").fetchone()[0]
     print(f"  info  {n} symbols in the price store, newest bar {last}")
@@ -373,6 +376,7 @@ def build() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("doctor", help="check installation, storage and sources")
     s.add_argument("--live", action="store_true", help="also probe the data sources over the network")
+    s.add_argument("--integrity", action="store_true", help="run a full database integrity scan")
     s.set_defaults(fn=cmd_doctor)
     s = sub.add_parser("update", help="refresh prices, fundamentals and news")
     s.add_argument("--universe")
@@ -470,8 +474,10 @@ def main(argv: list[str] | None = None) -> int:
         print("an amount is required")
         return 2
     args.conn = _conn()
+    from . import logs
     try:
-        return int(args.fn(args) or 0)
+        with logs.timed(f"cli.{args.cmd}", action=getattr(args, "action", None)):
+            return int(args.fn(args) or 0)
     except Exception as exc:  # noqa: BLE001  a CLI reports errors plainly; no traceback with private data
         from .portfolio.ledger import LedgerError
         if isinstance(exc, (LedgerError, ValueError, KeyError, FileNotFoundError)):

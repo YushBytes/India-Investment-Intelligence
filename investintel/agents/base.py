@@ -157,4 +157,7 @@ class Agent:
             f.conclusion = f.conclusion or f"failed: {f.error}"
         f.attempts = attempts
         f.duration_ms = int((time.perf_counter() - start) * 1000)
+        from .. import logs
+        logs.event("agent.run", agent=self.name, subject=subject, status=f.status, stance=f.stance,
+                   ms=f.duration_ms, attempts=attempts, error=f.error or None)
         return f

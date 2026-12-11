@@ -27,6 +27,9 @@ from . import structure as stc
 
 BREAK_MOVE = 0.45
 MIN_BARS = 60
+# The longest lookback used is the three-year volatility percentile (756
+# sessions) plus warm-up; older bars change nothing and only cost time.
+MAX_BARS = 1100
 
 
 class TechnicalDataError(ValueError):
@@ -54,6 +57,10 @@ class Prepared:
 def prepare(df: pd.DataFrame) -> Prepared:
     if df is None or df.empty:
         raise TechnicalDataError("no price history stored for this symbol")
+    if len(df) > MAX_BARS:
+        attrs = dict(df.attrs)
+        df = df.iloc[-MAX_BARS:]
+        df.attrs.update(attrs)
     if df.attrs.get("status") == "needs_full_refresh":
         raise TechnicalDataError("the price store marked this series as needing a full refresh after a "
                                  "suspected corporate action; indicators are refused until it is re-fetched")

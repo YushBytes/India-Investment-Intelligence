@@ -21,9 +21,11 @@ FIX = ROOT / "tests" / "fixtures" / "investintel"
 def _private_home(tmp_path, monkeypatch):
     monkeypatch.setenv("III_HOME", str(tmp_path / "iii-home"))
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    from investintel import net
+    from investintel import logs, net
     net.set_default_fetcher(None)
+    logs.reset()
     yield
+    logs.reset()
     net.set_default_fetcher(None)
 
 

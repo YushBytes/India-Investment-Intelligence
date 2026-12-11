@@ -21,7 +21,7 @@ interruption. Architecture decisions are in [ARCHITECTURE.md](ARCHITECTURE.md).
 | 11 | Inherited skill migration | done |
 | 12 | CLI, reports, dashboard | done (`cbbff89`) |
 | 13 | Quant research and backtesting | done (`dda5d19`) |
-| 14 | Performance, reliability, security | pending |
+| 14 | Performance, reliability, security | done |
 | 15 | Documentation, deployment, release | pending |
 
 ## Completed tasks
