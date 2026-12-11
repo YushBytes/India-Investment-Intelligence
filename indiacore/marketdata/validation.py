@@ -28,6 +28,7 @@ a finding names a code, a message and the field it came from, so a caller can
 act on a specific problem rather than on a boolean.
 """
 
+import datetime
 from typing import Any, List, Optional
 
 from . import models as m
@@ -182,7 +183,14 @@ def validate_bar(bar, thresholds=None, calendar=None):
             "%r is not an exchange this system knows" % (bar.exchange,),
             "exchange"))
 
-    if bar.start.year < 1990 or bar.start > bar.start.replace(year=bar.start.year + 2):
+    # A bar cannot start after it was retrieved, give or take a session's
+    # clock skew. The earlier form compared the bar with itself plus two years
+    # through date.replace, which was never true and raised ValueError on any
+    # 29 February bar, so every multi year daily series failed outright.
+    retrieved = bar.provenance.retrieved_at
+    if bar.start.year < 1990 or (
+            retrieved is not None
+            and bar.start > retrieved + datetime.timedelta(days=2)):
         found.append(Finding("bad_timestamp", INVALID,
                              "implausible bar time %s" % bar.start.isoformat(),
                              "start"))

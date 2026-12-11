@@ -234,7 +234,13 @@ class TheCalendarIsConsulted(unittest.TestCase):
         # not turn into a verdict about the price.
         q = v.validate_bar(
             bar(start=datetime.datetime(2027, 3, 4, 9, 15, tzinfo=IST),
-                session_date=datetime.date(2027, 3, 4)),
+                session_date=datetime.date(2027, 3, 4),
+                # retrieved after the session, so the record is coherent and
+                # only the calendar question is under test
+                provenance=m.Provenance(
+                    provider="yahoo", source="src",
+                    retrieved_at=datetime.datetime(2027, 3, 4, 18, 0,
+                                                   tzinfo=IST))),
             calendar=cal.nse_calendar())
         self.assertEqual(q.verdict, v.VALID, q.codes())
 
@@ -274,3 +280,20 @@ class VerdictArithmetic(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ALeapDayBarIsJustABar(unittest.TestCase):
+    """Regression: a 29 February bar used to raise ValueError inside
+    validate_bar, which failed every multi year daily series outright."""
+
+    def test_a_29_february_bar_validates(self):
+        leap = bar(start=datetime.datetime(2024, 2, 29, 9, 15, tzinfo=IST))
+        q = v.validate_bar(leap)
+        self.assertTrue(q.ok, q.codes())
+        self.assertNotIn("bad_timestamp", q.codes())
+
+    def test_a_bar_dated_after_its_retrieval_is_refused(self):
+        future = bar(start=MOMENT + datetime.timedelta(days=30))
+        q = v.validate_bar(future)
+        self.assertEqual(q.verdict, v.INVALID)
+        self.assertIn("bad_timestamp", q.codes())
