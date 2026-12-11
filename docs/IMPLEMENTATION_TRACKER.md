@@ -18,9 +18,9 @@ interruption. Architecture decisions are in [ARCHITECTURE.md](ARCHITECTURE.md).
 | 8 | Risk and allocation | done (`310d473`) |
 | 9 | News, sentiment, macro | done (`9f46c09`) |
 | 10 | Multi-agent decision engine | done (`28fb906`) |
-| 11 | Inherited skill migration | pending |
-| 12 | CLI, reports, dashboard | pending |
-| 13 | Quant research and backtesting | done |
+| 11 | Inherited skill migration | done |
+| 12 | CLI, reports, dashboard | done (`cbbff89`) |
+| 13 | Quant research and backtesting | done (`dda5d19`) |
 | 14 | Performance, reliability, security | pending |
 | 15 | Documentation, deployment, release | pending |
 
@@ -78,4 +78,8 @@ section below when it starts.
 
 ## Next action
 
-Phase 12 (CLI, reports, dashboard), then 11, 14, 15.
+Phase 14 (reliability, structured logging with redaction, pip-audit,
+measured benchmarks) and Phase 15 (README rewrite, setup.ps1 and start.ps1,
+GitHub Actions CI, roadmap update, final end-to-end run, push to origin).
+Not yet pushed: every commit since 4ada352 is local only.
+The dashboard pages have not been rendered in a browser (endpoints verified).

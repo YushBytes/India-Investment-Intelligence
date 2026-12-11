@@ -346,6 +346,15 @@ def create_app(db_path: str | None = None, fetcher: Any = None, store_factory: A
         finally:
             c.close()
 
+    @app.get("/api/alerts")
+    def alerts_view(name: str = "main"):
+        from .. import alerts
+        c = conn()
+        try:
+            return ok(alerts.check(c, store(c), portfolio=name))
+        finally:
+            c.close()
+
     # -------------------------------------------------------------- quant
 
     @app.get("/api/models")

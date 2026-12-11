@@ -15,6 +15,7 @@
     iii fundamentals import FILE     manual statements or promoter/NPA data
     iii export recommendations|transactions
     iii backup | iii restore FILE
+    iii alerts                       entry-zone, invalidation and review alerts
     iii serve                        the local dashboard
 """
 
@@ -340,6 +341,20 @@ def cmd_restore(args) -> int:
     return 0
 
 
+def cmd_alerts(args) -> int:
+    from . import alerts
+    from .prices import PriceStore
+    found = alerts.check(args.conn, PriceStore(args.conn), portfolio=args.portfolio)
+    if args.json:
+        _print(found)
+        return 0
+    if not found:
+        print("no alerts: no recommended entry zone, maximum price, invalidation or review date was triggered")
+    for a in found:
+        print(f"{a['alert']:<20} {a['symbol']:<14} {a['detail']} (close of {a['price_date']})")
+    return 0
+
+
 def cmd_serve(args) -> int:
     import uvicorn
     from .api.app import create_app, check_bind
@@ -439,6 +454,9 @@ def build() -> argparse.ArgumentParser:
     s = sub.add_parser("restore", help="restore a backup")
     s.add_argument("file")
     s.set_defaults(fn=cmd_restore)
+    s = sub.add_parser("alerts", help="entry-zone, maximum-price, invalidation and review alerts")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_alerts)
     s = sub.add_parser("serve", help="start the dashboard")
     s.add_argument("--host", default="127.0.0.1")
     s.add_argument("--port", type=int, default=8765)

@@ -8,7 +8,11 @@ import unittest
 from _load import ROOT
 
 # v2, the day-trading pack: the eleven folders the reel's repo card shows
-SKILLS = ["trader-scanner", "trader-news", "trader-entry", "trader-exit", "trader-timemachine",
+# Phase 11: the India research skills sit at the root; the eleven inherited
+# US skills moved, with attribution and tests, to legacy/us-day-trader.
+SKILLS = ["india-market", "india-discover", "india-research", "india-portfolio", "india-plan", "india-alerts"]
+LEGACY = os.path.join(ROOT, "legacy", "us-day-trader")
+LEGACY_SKILLS = ["trader-scanner", "trader-news", "trader-entry", "trader-exit", "trader-timemachine",
           "trader-risk", "trader-budget", "trader-broker", "trader-alerts", "trader-analyst",
           "trader-pelosi"]
 ABOUT = ("11 Claude skills for day trading: scan thousands of charts, track breaking news, time every "
@@ -72,6 +76,8 @@ class Repo(unittest.TestCase):
         found = sorted(d for d in os.listdir(ROOT)
                        if os.path.isfile(os.path.join(ROOT, d, "SKILL.md")))
         self.assertEqual(found, sorted(SKILLS))
+        legacy = sorted(d for d in os.listdir(LEGACY) if os.path.isfile(os.path.join(LEGACY, d, "SKILL.md")))
+        self.assertEqual(legacy, sorted(LEGACY_SKILLS))
 
     def test_root_matches_the_reel_plus_the_india_core(self):
         # Dot entries are tool droppings (.git, .pytest_cache, .claude-plugin
@@ -85,7 +91,7 @@ class Repo(unittest.TestCase):
         root = sorted(d for d in os.listdir(ROOT)
                       if d in (".claude-plugin", ".github") or not d.startswith("."))
         self.assertEqual(root, sorted([".claude-plugin", "LICENSE", "README.md",
-                                       "docs", "tests", CORE] + SKILLS + APP_ROOT))
+                                       "docs", "tests", "legacy", CORE] + SKILLS + APP_ROOT))
 
     def test_the_tracking_documents_exist(self):
         for name in ("PROJECT_ROADMAP.md", "DEVELOPMENT_WORKFLOW.md"):
@@ -285,8 +291,8 @@ class Repo(unittest.TestCase):
             self.assertFalse(key.endswith("_usd"), key)
 
     def test_frontmatter_name_and_description(self):
-        for s in SKILLS:
-            fm, text = frontmatter(os.path.join(ROOT, s, "SKILL.md"))
+        for base, s in [(ROOT, x) for x in SKILLS] + [(LEGACY, x) for x in LEGACY_SKILLS]:
+            fm, text = frontmatter(os.path.join(base, s, "SKILL.md"))
             self.assertIn("name: %s\n" % s, fm + "\n", s)
             self.assertRegex(fm, r"description: ", s)
             self.assertGreater(len(fm), 200, "%s description is too thin" % s)
@@ -294,21 +300,38 @@ class Repo(unittest.TestCase):
 
     def test_order_path_skills_carry_the_safety_rule(self):
         for s in ORDER_PATH:
-            _, text = frontmatter(os.path.join(ROOT, s, "SKILL.md"))
+            _, text = frontmatter(os.path.join(LEGACY, s, "SKILL.md"))
             low = " ".join(text.lower().split())
             self.assertIn("not financial advice", low, s)
             self.assertIn("yes", low, s)
+        for s in SKILLS:   # the India skills: research only, never an order
+            _, text = frontmatter(os.path.join(ROOT, s, "SKILL.md"))
+            low = " ".join(text.lower().split())
+            self.assertIn("not financial advice", low, s)
+            self.assertIn("never places, modifies or cancels an order", low, s)
+
+    def test_every_command_a_skill_names_exists_in_the_cli(self):
+        sys.path.insert(0, ROOT)
+        from investintel import cli
+        parser = cli.build()
+        cmds = set(next(a for a in parser._actions if a.dest == "cmd").choices)
+        for s in SKILLS:
+            with open(os.path.join(ROOT, s, "SKILL.md"), encoding="utf-8") as fh:
+                used = set(re.findall(r"`?iii ([a-z]+)", fh.read()))
+            self.assertTrue(used, s)
+            self.assertLessEqual(used, cmds, "%s names commands the CLI lacks: %s" % (s, used - cmds))
 
     def test_plugin_manifest_points_at_the_root_skills(self):
         with open(os.path.join(ROOT, ".claude-plugin", "plugin.json")) as fh:
             plugin = json.load(fh)
-        self.assertEqual(plugin["name"], "day-trader-skill")
+        self.assertEqual(plugin["name"], "india-investment-intelligence")
         self.assertEqual(plugin["skills"], "./")
-        self.assertEqual(plugin["description"], ABOUT)
+        self.assertIn("never places orders", plugin["description"])
         with open(os.path.join(ROOT, ".claude-plugin", "marketplace.json")) as fh:
             market = json.load(fh)
-        self.assertEqual(market["name"], "day-trader-skill")
-        self.assertEqual(market["plugins"][0]["name"], "day-trader-skill")
+        self.assertEqual(market["name"], "india-investment-intelligence")
+        self.assertEqual(market["plugins"][0]["name"], "india-investment-intelligence")
+        self.assertIn("Jake Schincariol", market["description"], "upstream attribution kept")
 
     def test_readme_is_the_india_project_and_carries_its_sections(self):
         """The README is the India project's, not the upstream pack's.
@@ -391,9 +414,9 @@ class Repo(unittest.TestCase):
         # no 3.9+ only modules or syntax in the tools (the README promises 3.8)
         # indiacore is held to the same floor as the skills it will serve
         files = []
-        for s in SKILLS:
-            folder = os.path.join(ROOT, s)
-            files.extend(os.path.join(s, f) for f in os.listdir(folder)
+        for s in LEGACY_SKILLS:
+            folder = os.path.join(LEGACY, s)
+            files.extend(os.path.join("legacy", "us-day-trader", s, f) for f in os.listdir(folder)
                          if f.endswith(".py"))
         files.extend(every_core_python_file())  # the subpackages too
         for rel in files:
@@ -409,7 +432,7 @@ class Repo(unittest.TestCase):
                     self.assertNotIn(bad, src, rel)
 
     def test_day_trading_limits_ship_in_the_example_config(self):
-        with open(os.path.join(ROOT, "trader-budget", "config.example.json")) as fh:
+        with open(os.path.join(LEGACY, "trader-budget", "config.example.json")) as fh:
             cfg = json.load(fh)
         for k in ("max_loss_per_trade_usd", "max_daily_loss_usd", "max_trades_per_day",
                   "min_reward_risk", "require_stop", "no_entries_after", "flat_by"):
@@ -419,7 +442,7 @@ class Repo(unittest.TestCase):
         self.assertIs(cfg.get("allow_margin", False), False)
 
     def test_paper_trading_is_the_default(self):
-        with open(os.path.join(ROOT, "trader-budget", "config.example.json")) as fh:
+        with open(os.path.join(LEGACY, "trader-budget", "config.example.json")) as fh:
             cfg = json.load(fh)
         self.assertIs(cfg["paper"], True)
         self.assertIs(cfg.get("allow_options", False), False)

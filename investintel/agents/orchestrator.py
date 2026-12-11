@@ -368,7 +368,8 @@ def _persist(ctx, run_id, executed, decisions, report, per) -> None:
                 "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (run_id, db.now_iso(), pid, d["symbol"], d["action"], px, day,
                  (lv.get("entry_zone") or [None, None])[0], (lv.get("entry_zone") or [None, None])[1],
-                 lv.get("max_entry_price"), o.get("quantity"), d["review_date"], json.dumps(d, default=str)))
+                 lv.get("max_entry_price"), o.get("quantity"), d["review_date"],
+                 json.dumps(d | {"levels": lv}, default=str)))
         conn.execute("UPDATE research_runs SET finished_at=?, status=?, result_json=? WHERE id=?",
                      (db.now_iso(), "complete", json.dumps(report, default=str), run_id))
 

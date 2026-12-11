@@ -1,18 +1,18 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
-  "name": "day-trader-skill",
-  "description": "The Day Trader skill pack for Claude: the Trader skill v2",
+  "name": "india-investment-intelligence",
+  "description": "India Investment Intelligence: research-only skills for Indian equity investors, derived from the MIT-licensed day-trader-skill pack by Jake Schincariol",
   "owner": {
-    "name": "Jake Schincariol",
-    "url": "https://opusjake.ai"
+    "name": "YushBytes",
+    "url": "https://github.com/YushBytes"
   },
   "plugins": [
     {
-      "name": "day-trader-skill",
-      "description": "Eleven Claude skills for day trading: a chart scanner, a news monitor, an entry timer, an exit planner, a time machine that replays 10,000 sessions, a risk manager, a budget manager, an order executor (paper by default, never without your yes), price alerts, an earnings analyst and a Pelosi tracker.",
+      "name": "india-investment-intelligence",
+      "description": "Six research-only skills: india-market, india-discover, india-research, india-portfolio, india-plan and india-alerts. Built on the investintel engine; never places, modifies or cancels an order.",
       "source": "./",
       "category": "productivity",
-      "homepage": "https://github.com/Jakeschincariol/day-trader-skill"
+      "homepage": "https://github.com/YushBytes/India-Investment-Intelligence"
     }
   ]
 }

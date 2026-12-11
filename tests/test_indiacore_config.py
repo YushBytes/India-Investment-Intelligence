@@ -4,7 +4,7 @@ import shutil
 import tempfile
 import unittest
 
-from _load import ROOT
+from _load import ROOT, SKILLS_ROOT
 from indiacore import config_in as cfgmod
 
 LEGACY = {
@@ -185,7 +185,7 @@ class ShippedExample(unittest.TestCase):
 
     def test_the_original_usd_example_is_untouched(self):
         """Phase 2 does not re-point the skills, so their config still stands."""
-        path = os.path.join(ROOT, "trader-budget", "config.example.json")
+        path = os.path.join(SKILLS_ROOT, "trader-budget", "config.example.json")
         with open(path) as fh:
             legacy = json.load(fh)
         self.assertIn("max_loss_per_trade_usd", legacy)
