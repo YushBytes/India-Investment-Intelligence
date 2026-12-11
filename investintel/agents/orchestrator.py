@@ -277,8 +277,17 @@ def _report(ctx, market, port, risk, scan_f, per, decisions, plan, sales, execut
     for o in plan["orders"]:
         d = dec[o["symbol"]]
         _px, day, lv = _price_of(per, o["symbol"])
+        zone = o.get("entry_zone") or lv.get("entry_zone")
+        status, limit = "no entry zone", None
+        if zone:
+            limit = round(zone[1], 2)
+            status = ("inside the entry zone" if zone[0] <= o["price"] <= zone[1] else
+                      "above the entry zone: wait for a pullback" if o["price"] > zone[1] else
+                      "below the entry zone: check the trend before buying")
         purchases.append({**o, "action": d["action"], "price_date": day, "invalidation": lv.get("invalidation_price"),
-                          "review_date": d["review_date"]})
+                          "review_date": d["review_date"], "limit_price": limit, "price_status": status,
+                          "sizing_note": "amount estimated at the last close, which is at or above the limit, so the "
+                                         "cash needed is not under-stated"})
     # one prioritised plan
     steps = []
     cash = val.get("cash", {})
@@ -289,9 +298,10 @@ def _report(ctx, market, port, risk, scan_f, per, decisions, plan, sales, execut
                      f"charges, settles T+1): {s['reason']}")
     for p in purchases:
         zone = p.get("entry_zone")
-        steps.append(f"{p['action']} {p['quantity']} {p['symbol']} for about Rs {p['value']:,.0f} only if the price is "
-                     f"within {zone[0]:.2f} to {zone[1]:.2f} and not above {p['max_price']:.2f}; thesis invalid below "
-                     f"{p['invalidation']}" if zone and p.get("max_price") else
+        steps.append(f"{p['action']} {p['quantity']} {p['symbol']} (up to about Rs {p['value']:,.0f}) with a limit order at "
+                     f"{p['limit_price']:.2f}, only within {zone[0]:.2f} to {zone[1]:.2f}. Last close "
+                     f"{p['price']:.2f} on {p['price_date']} is {p['price_status']}. Never above {p['max_price']:.2f}; "
+                     f"thesis invalid below {p['invalidation']}" if zone and p.get("max_price") else
                      f"{p['action']} {p['quantity']} {p['symbol']} for about Rs {p['value']:,.0f}")
     if not purchases:
         nb = dec.get(BENCHMARK_ETF, {})

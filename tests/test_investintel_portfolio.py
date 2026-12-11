@@ -201,3 +201,20 @@ def test_an_unrecorded_bonus_is_detected_from_adjusted_prices(conn):
     assert found and found[0]["symbol"] == "HDFCBANK.NS" and found[0]["likely_ratio"].startswith("2 ")
     lg.add(conn, pid, lg.Txn(D(2025, 8, 26), "HDFCBANK", "BONUS", 0, ratio=(1, 1)))
     assert an.unrecorded_corporate_actions(conn, pid, ps) == []
+
+
+def test_twr_is_not_distorted_by_a_recorded_bonus(conn):
+    # Regression from the end-to-end run: quantities were multiplied on the bonus
+    # date while stored prices are already bonus-adjusted, so the holding was
+    # valued at half its worth before the bonus and TWR showed a phantom loss.
+    ps = store(conn)
+    pid = lg.portfolio_id(conn)
+    buy_day = D(2025, 3, 10)
+    adj = ps.price_on("HDFCBANK.NS", buy_day)
+    buy(conn, pid, buy_day, "HDFCBANK", 6, round(adj * 2, 2))          # traded price, pre-bonus
+    lg.add(conn, pid, lg.Txn(D(2025, 8, 26), "HDFCBANK", "BONUS", 0, ratio=(1, 1)))
+    dv = an.daily_values(conn, pid, ps)
+    f = ps.frame("HDFCBANK.NS")
+    start = dv.index[dv["value"] > 0][0]
+    expected = f["close"].iloc[-1] / f.loc[start, "close"] - 1
+    assert an.twr(dv) == pytest.approx(expected, abs=0.005)

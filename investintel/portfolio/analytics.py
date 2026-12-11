@@ -180,6 +180,24 @@ def daily_values(conn: sqlite3.Connection, pid: int, store: PriceStore) -> pd.Da
         return pd.DataFrame()
     qty = pd.DataFrame(0.0, index=closes.index, columns=closes.columns)
     flow = pd.Series(0.0, index=closes.index)
+    # Stored closes are adjusted for every split and bonus across the whole
+    # history, so quantities are expressed in today's share terms: a lot bought
+    # before a recorded 1:1 bonus counts as twice its shares from the start, and
+    # the bonus itself changes nothing in this series.
+    actions: dict[str, list[tuple[str, float]]] = {}
+    for t in txns:
+        if t["kind"] in ("SPLIT", "BONUS"):
+            m = (t["ratio_num"] / t["ratio_den"] if t["kind"] == "SPLIT"
+                 else (t["ratio_num"] + t["ratio_den"]) / t["ratio_den"])
+            actions.setdefault(t["symbol"], []).append((t["trade_date"], m))
+
+    def later_factor(sym: str, day: str) -> float:
+        f = 1.0
+        for d, m in actions.get(sym, []):
+            if d > day:
+                f *= m
+        return f
+
     for t in txns:
         d = pd.Timestamp(t["trade_date"])
         pos = closes.index.searchsorted(d)
@@ -190,17 +208,13 @@ def daily_values(conn: sqlite3.Connection, pid: int, store: PriceStore) -> pd.Da
         if s not in qty.columns:
             continue
         if t["kind"] == "BUY":
-            qty.loc[day:, s] += t["quantity"]
+            qty.loc[day:, s] += t["quantity"] * later_factor(s, t["trade_date"])
             flow[day] += t["price"] * t["quantity"] + t["charges"]
         elif t["kind"] == "SELL":
-            qty.loc[day:, s] -= t["quantity"]
+            qty.loc[day:, s] -= t["quantity"] * later_factor(s, t["trade_date"])
             flow[day] -= t["price"] * t["quantity"] - t["charges"]
         elif t["kind"] == "DIVIDEND":
             flow[day] -= t["amount"]
-        elif t["kind"] in ("SPLIT", "BONUS"):
-            m = t["ratio_num"] / t["ratio_den"] if t["kind"] == "SPLIT" else \
-                (t["ratio_num"] + t["ratio_den"]) / t["ratio_den"]
-            qty.loc[day:, s] *= m
     value = (qty * closes.fillna(0)).sum(axis=1)
     return pd.DataFrame({"value": value, "flow": flow})
 

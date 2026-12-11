@@ -99,10 +99,11 @@ def markdown(rep: dict) -> str:
                         [[o["rank"], o["symbol"], o["industry"], _n(o["price"]), _n(o.get("pe"), 1), _n(o.get("quality"), 0),
                           o.get("stance"), o["recommendation"]] for o in rep.get("best_new_opportunities", [])]))
     lines += ["## Proposed purchases", ""]
-    lines.append(_table(["Stock", "Action", "Entry range", "Maximum price", "Quantity", "Estimated amount", "Charges",
-                         "Invalidation"],
+    lines.append(_table(["Stock", "Action", "Entry range", "Limit", "Maximum price", "Last close", "Quantity",
+                         "Estimated amount", "Charges", "Invalidation"],
                         [[p["symbol"], p["action"], f"{_n((p.get('entry_zone') or [None])[0])} to "
-                          f"{_n((p.get('entry_zone') or [None, None])[1])}", _n(p.get("max_price")), p["quantity"],
+                          f"{_n((p.get('entry_zone') or [None, None])[1])}", _n(p.get("limit_price")),
+                          _n(p.get("max_price")), f"{_n(p.get('price'))} ({p.get('price_status', '')})", p["quantity"],
                           _inr(p["value"]), _inr(p["charges"]), _n(p.get("invalidation"))]
                          for p in rep.get("proposed_purchases", [])]))
     lines += ["## Proposed sales", ""]

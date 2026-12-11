@@ -96,6 +96,7 @@ def test_purchase_plan_never_exceeds_cash_and_carries_limits(conn, make_fetcher)
     for o in rep["proposed_purchases"]:
         assert isinstance(o["quantity"], int) and o["max_price"] and o["entry_zone"]
         assert o["price"] <= o["max_price"]
+        assert o["limit_price"] == round(o["entry_zone"][1], 2) and o["price_status"]
 
 
 def test_tools_used_are_recorded_not_declared(conn, make_fetcher):
