@@ -25,6 +25,8 @@ jobs:
         python: ["3.13", "3.14"]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the repository rules check that every cited commit exists
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
