@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>India Investment Intelligence</title>
+<link rel="stylesheet" href="/static/styles.css">
+<script type="module" src="/static/app.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">India Investment Intelligence <span class="tag">research only, never trades</span></div>
+  <nav id="nav">
+    <a href="#market">Market</a>
+    <a href="#plan">Plan</a>
+    <a href="#discover">Discover</a>
+    <a href="#stock">Stock</a>
+    <a href="#portfolio">Portfolio</a>
+    <a href="#agents">Agents</a>
+    <a href="#quant">Quant</a>
+    <a href="#settings">Settings</a>
+  </nav>
+</header>
+<div id="token-bar" class="token hidden">
+  <label>Access token <input id="token-input" type="password" autocomplete="off"></label>
+  <button id="token-save" type="button">Use token</button>
+</div>
+<main id="view" aria-live="polite"></main>
+<footer class="foot">Prices are end-of-day or delayed, never real-time. Not investment advice. Every order is placed by you, in your broker app.</footer>
+</body>
+</html>
