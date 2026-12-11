@@ -74,7 +74,9 @@ def every_core_python_file():
 
 def every_text_file():
     for base, dirs, files in os.walk(ROOT):
-        dirs[:] = [d for d in dirs if d not in (".git", "__pycache__")]
+        # local environments and tool caches are not repository content
+        dirs[:] = [d for d in dirs if d not in (".git", "__pycache__", ".venv", "venv", ".pytest_cache",
+                                                ".ruff_cache", "build", "dist") and not d.endswith(".egg-info")]
         for f in files:
             if f.endswith((".md", ".py", ".json", ".csv", ".txt", ".xml")) or f == "LICENSE":
                 yield os.path.join(base, f)
@@ -99,9 +101,11 @@ class Repo(unittest.TestCase):
         # unplanned top-level entry still fails here.
         # build output an editable install writes (git-ignored) is not content
         root = sorted(d for d in os.listdir(ROOT)
-                      if (d in (".claude-plugin", ".github") or not d.startswith("."))
+                      if (d in (".claude-plugin", ".github", ".claude") or not d.startswith("."))
                       and not d.endswith(".egg-info") and d not in ("build", "dist"))
-        self.assertEqual(root, sorted([".claude-plugin", "LICENSE", "README.md",
+        # V2 added the Claude Code configuration (CLAUDE.md, .claude/) and the
+        # research protocol folder (research/), docs/RESEARCH_ARCHITECTURE.md.
+        self.assertEqual(root, sorted([".claude-plugin", ".claude", "CLAUDE.md", "research", "LICENSE", "README.md",
                                        "docs", "tests", "legacy", CORE] + SKILLS + APP_ROOT
                                       + ([".github"] if os.path.isdir(os.path.join(ROOT, ".github")) else [])))
 
