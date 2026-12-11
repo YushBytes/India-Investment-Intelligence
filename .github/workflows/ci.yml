@@ -1,0 +1,116 @@
+name: ci
+
+on:
+  push:
+    branches: [india-migration, main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      live:
+        description: "Also run the live data-source checks (hits the network)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: tests (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        python: ["3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - name: Install pinned dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+          python -m pip install --no-deps -e .
+      - name: Lint
+        run: python -m ruff check investintel tests/conftest.py tests/test_investintel_*.py
+      - name: Unit, integration and regression tests (offline)
+        env:
+          III_HOME: ${{ runner.temp }}/iii-home
+        run: python -m pytest -q
+      - name: Command line smoke test
+        env:
+          III_HOME: ${{ runner.temp }}/iii-home-cli
+        run: |
+          iii doctor --integrity
+          iii profile show
+          iii cash show
+
+  frontend:
+    name: dashboard syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check the dashboard module parses
+        run: |
+          cp investintel/web/app.js /tmp/app.mjs
+          node --check /tmp/app.mjs
+
+  audit:
+    name: dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install pip-audit
+      - name: Known vulnerabilities in the pinned set
+        run: python -m pip_audit -r requirements.txt
+
+  package:
+    name: build verification
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Build the wheel and check its contents
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build --wheel
+          python - <<'PY'
+          import zipfile, glob
+          names = zipfile.ZipFile(glob.glob("dist/*.whl")[0]).namelist()
+          for need in ("investintel/web/app.js", "investintel/data/cost_schedule.json",
+                       "indiacore/data/nse_holidays_2026.json", "investintel/cli.py"):
+              assert need in names, need
+          assert not any(n.endswith((".db", ".sqlite")) for n in names)
+          print(len(names), "files in the wheel")
+          PY
+
+  live:
+    name: live data sources (manual)
+    if: github.event_name == 'workflow_dispatch' && inputs.live
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: |
+          python -m pip install -r requirements.txt
+          python -m pip install --no-deps -e .
+      - name: indiacore live probe
+        run: python -m indiacore.providers.live_probe
+      - name: investintel live probe
+        env:
+          III_HOME: ${{ runner.temp }}/iii-live
+        run: iii doctor --live

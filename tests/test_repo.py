@@ -39,7 +39,7 @@ PROVIDER_MODULES = ["base", "bse", "live_probe", "nse", "registry",
 
 # Phases 4 to 15: the application package and its packaging files.
 APP = "investintel"
-APP_ROOT = [APP, "pyproject.toml", "requirements.txt", "requirements-dev.txt"]
+APP_ROOT = [APP, "pyproject.toml", "requirements.txt", "requirements-dev.txt", "setup.ps1", "start.ps1"]
 
 
 def frontmatter(path):
@@ -88,10 +88,13 @@ class Repo(unittest.TestCase):
         # Phase 4 added the application package and its packaging files on
         # purpose (docs/ARCHITECTURE.md, ADR-01). The list stays exact, so an
         # unplanned top-level entry still fails here.
+        # build output an editable install writes (git-ignored) is not content
         root = sorted(d for d in os.listdir(ROOT)
-                      if d in (".claude-plugin", ".github") or not d.startswith("."))
+                      if (d in (".claude-plugin", ".github") or not d.startswith("."))
+                      and not d.endswith(".egg-info") and d not in ("build", "dist"))
         self.assertEqual(root, sorted([".claude-plugin", "LICENSE", "README.md",
-                                       "docs", "tests", "legacy", CORE] + SKILLS + APP_ROOT))
+                                       "docs", "tests", "legacy", CORE] + SKILLS + APP_ROOT
+                                      + ([".github"] if os.path.isdir(os.path.join(ROOT, ".github")) else [])))
 
     def test_the_tracking_documents_exist(self):
         for name in ("PROJECT_ROADMAP.md", "DEVELOPMENT_WORKFLOW.md"):
