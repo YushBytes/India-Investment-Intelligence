@@ -13,14 +13,14 @@ interruption. Architecture decisions are in [ARCHITECTURE.md](ARCHITECTURE.md).
 | --- | --- | --- |
 | 4 | Fundamentals and valuation | done (`7d90f0d`, `047b05b`) |
 | 5 | Technical analysis | done (`78b9117`) |
-| 6 | Scanner and screener | done |
-| 7 | Portfolio management | pending |
-| 8 | Risk and allocation | pending |
-| 9 | News, sentiment, macro | pending |
-| 10 | Multi-agent decision engine | pending |
+| 6 | Scanner and screener | done (`44c379f`) |
+| 7 | Portfolio management | done (`7473bfd`) |
+| 8 | Risk and allocation | done (`310d473`) |
+| 9 | News, sentiment, macro | done (`9f46c09`) |
+| 10 | Multi-agent decision engine | done (`28fb906`) |
 | 11 | Inherited skill migration | pending |
 | 12 | CLI, reports, dashboard | pending |
-| 13 | Quant research and backtesting | pending |
+| 13 | Quant research and backtesting | done |
 | 14 | Performance, reliability, security | pending |
 | 15 | Documentation, deployment, release | pending |
 
@@ -40,6 +40,21 @@ interruption. Architecture decisions are in [ARCHITECTURE.md](ARCHITECTURE.md).
   12 strategies, ten-stage pipeline with failed/excluded/ranked separation.
   Live NIFTY 50 scan: 50 of 50 analysed, 40 ranked. Found that a Yahoo
   fundamentals request window ending in 2100 returns empty series; fixed.
+
+- Phase 7: ledger (FIFO, T+1, splits/bonuses, duplicates), import, XIRR/TWR,
+  benchmark replay, ETF overlap, unrecorded corporate action detection.
+- Phase 8: dated cost/tax schedule verified against groww.in/pricing,
+  risk metrics, stress tests, allocation, whole-share planner.
+- Phase 9: RSS news (ET, Mint, RBI, Yahoo), events, lexicon sentiment,
+  macro series, breadth, regime with evidence.
+- Phase 10: eleven agents, orchestrator, reviewer, audit trail, optional
+  LLM narrative (not exercised live).
+- Phase 13: features, walk-forward with purge, promotion rules, backtester.
+  Live result on NIFTY 500 (499 symbols, 63,169 labelled rows, 14 folds):
+  random forest passed every statistical rule (AUC 0.544 vs momentum 0.524)
+  but is EXPERIMENTAL because the universe is survivorship-biased; no model
+  approved. Equal-weight today's members beat NIFTY 50 by 11.0 pp a year
+  since 2013, an estimate of that bias.
 
 ## Pending tasks
 
@@ -63,4 +78,4 @@ section below when it starts.
 
 ## Next action
 
-Phase 7: portfolio management.
+Phase 12 (CLI, reports, dashboard), then 11, 14, 15.
