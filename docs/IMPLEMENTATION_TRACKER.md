@@ -18,11 +18,11 @@ interruption. Architecture decisions are in [ARCHITECTURE.md](ARCHITECTURE.md).
 | 8 | Risk and allocation | done (`310d473`) |
 | 9 | News, sentiment, macro | done (`9f46c09`) |
 | 10 | Multi-agent decision engine | done (`28fb906`) |
-| 11 | Inherited skill migration | done |
+| 11 | Inherited skill migration | done (`15d0a94`) |
 | 12 | CLI, reports, dashboard | done (`cbbff89`) |
 | 13 | Quant research and backtesting | done (`dda5d19`) |
-| 14 | Performance, reliability, security | done |
-| 15 | Documentation, deployment, release | pending |
+| 14 | Performance, reliability, security | done (`a32e469`) |
+| 15 | Documentation, deployment, release | done (`608086c`, `6aef820`, docs) |
 
 ## Completed tasks
 
@@ -76,10 +76,20 @@ section below when it starts.
 - Yahoo Finance endpoints are unofficial and may change without notice.
 - Optional LLM narrative needs an API key the owner supplies; never required.
 
+## Final state (11 December 2026)
+
+- 1,004 tests passing offline; lint clean; pip-audit clean on the pins.
+- setup.ps1 -Dev verified in a fresh virtual environment.
+- End-to-end acceptance on a fresh data folder with live data and the
+  FICTIONAL sample portfolio: doctor --live, update (NIFTY 50, 0
+  fundamentals unavailable, 95 news items), import (7 rows), cash, plan
+  (35 s), HTML report, alerts, performance, backup. Two defects found and
+  fixed (6aef820): TWR across bonuses, limit price wording.
+- No forecasting model approved (point-in-time universe unavailable).
+- The dashboard pages were not rendered in a browser; every endpoint was
+  verified against a live server.
+
 ## Next action
 
-Phase 14 (reliability, structured logging with redaction, pip-audit,
-measured benchmarks) and Phase 15 (README rewrite, setup.ps1 and start.ps1,
-GitHub Actions CI, roadmap update, final end-to-end run, push to origin).
-Not yet pushed: every commit since 4ada352 is local only.
-The dashboard pages have not been rendered in a browser (endpoints verified).
+Push india-migration to origin and check the CI run. Remaining work is
+data-dependent and listed in README "Roadmap".

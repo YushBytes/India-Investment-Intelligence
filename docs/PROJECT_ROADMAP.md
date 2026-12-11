@@ -1,15 +1,14 @@
 # Project roadmap
 
 Fifteen phases from a US day-trading skill pack to an India-first investment
-intelligence system. Three are complete.
+intelligence system. All fifteen are complete.
 
 This document is the honest state of the project. A phase is marked complete
 only when its code is committed, its tests pass and its limitations are
 documented. Everything else is planned, which means designed at most and
 usually not that.
 
-**Last updated:** 13 November 2026, after the history rewrite recorded in
-[SECURITY_REMEDIATION.md](SECURITY_REMEDIATION.md).
+**Last updated:** 11 December 2026, at the end of phase 15.
 
 ## Status at a glance
 
@@ -18,21 +17,20 @@ usually not that.
 | 1 | Repository audit | **Complete** | audit only, no code change |
 | 2 | India market foundation | **Complete** | [`137c19e`](https://github.com/YushBytes/India-Investment-Intelligence/commit/137c19e000908f225944b449ea061061d38aa970) |
 | 3 | Indian market data infrastructure | **Complete** | [`a2f3cc2`](https://github.com/YushBytes/India-Investment-Intelligence/commit/a2f3cc29b3879d135d397cd764933b8d9855a400) |
-| 4 | Fundamental data and financial metrics | Planned | |
-| 5 | Technical analysis indicators | Planned | |
-| 6 | Stock scanner and screener | Planned | |
-| 7 | Portfolio management | Planned | |
-| 8 | Risk and allocation | Planned | |
-| 9 | News and events intelligence | Planned | |
-| 10 | Daily decision engine | Planned | |
-| 11 | Re-point the inherited skills to India | Planned | |
-| 12 | Reporting and output | Planned | |
-| 13 | Backtesting and validation | Planned | |
-| 14 | Performance and reliability | Planned | |
-| 15 | Documentation and release | Planned | |
+| 4 | Fundamental data and financial metrics | **Complete** | `7d90f0d`, `047b05b` |
+| 5 | Technical analysis indicators | **Complete** | `78b9117` |
+| 6 | Stock scanner and screener | **Complete** | `44c379f` |
+| 7 | Portfolio management | **Complete** | `7473bfd` |
+| 8 | Risk and allocation | **Complete** | `310d473` |
+| 9 | News and events intelligence | **Complete** | `9f46c09` |
+| 10 | Daily decision engine | **Complete** | `28fb906` |
+| 11 | Re-point the inherited skills to India | **Complete** | `15d0a94` |
+| 12 | Reporting and output | **Complete** | `cbbff89` |
+| 13 | Backtesting and validation | **Complete** | `dda5d19` |
+| 14 | Performance and reliability | **Complete** | `a32e469` |
+| 15 | Documentation and release | **Complete** | `608086c` |
 
-**Test status:** 795 passing, all offline. Phase 2 added 158, phase 3 added
-319, the README commit added 3.
+**Test status:** 1,004 passing, all offline (798 at the start of phase 4).
 
 ---
 
@@ -124,7 +122,8 @@ provider; prices unadjusted for corporate actions.
 
 ## Phase 4: Fundamental data and financial metrics
 
-**Status:** Planned.
+**Status:** Complete (`7d90f0d`, `047b05b`). Details in the commit messages and in
+[IMPLEMENTATION_TRACKER.md](IMPLEMENTATION_TRACKER.md).
 
 **Intended deliverables:** Indian company financial data models; profitability
 and growth metrics; banking-specific ratios (NIM, CASA, GNPA and NNPA, which
@@ -146,7 +145,8 @@ scraping.
 
 ## Phase 5: Technical analysis indicators
 
-**Status:** Planned.
+**Status:** Complete (`78b9117`). Details in the commit messages and in
+[IMPLEMENTATION_TRACKER.md](IMPLEMENTATION_TRACKER.md).
 
 **Intended deliverables:** EMA and MACD; Bollinger Bands and ATR; RSI;
 support and resistance analysis; volume analysis. All computed over the
@@ -164,7 +164,8 @@ computing through it silently.
 
 ## Phase 6: Stock scanner and screener
 
-**Status:** Planned.
+**Status:** Complete (`44c379f`). Details in the commit messages and in
+[IMPLEMENTATION_TRACKER.md](IMPLEMENTATION_TRACKER.md).
 
 **Intended deliverables:** a scanner over the whole NSE and BSE cash market,
 using the bhavcopy whole-market snapshot; fundamental and technical filters;
@@ -179,7 +180,8 @@ one request, which is the shape this phase needs.
 
 ## Phase 7: Portfolio management
 
-**Status:** Planned.
+**Status:** Complete (`7473bfd`). Details in the commit messages and in
+[IMPLEMENTATION_TRACKER.md](IMPLEMENTATION_TRACKER.md).
 
 **Intended deliverables:** holdings model in INR; cost basis and realised
 versus unrealised gains; position weights; sector and concentration exposure;
@@ -195,7 +197,8 @@ committed to version control, by default and not by convention.
 
 ## Phase 8: Risk and allocation
 
-**Status:** Planned.
+**Status:** Complete (`310d473`). Details in the commit messages and in
+[IMPLEMENTATION_TRACKER.md](IMPLEMENTATION_TRACKER.md).
 
 **Intended deliverables:** position sizing against INR limits; concentration
 and sector caps; drawdown measurement; volatility measures; allocation
@@ -208,7 +211,8 @@ proposals.
 
 ## Phase 9: News and events intelligence
 
-**Status:** Planned.
+**Status:** Complete (`9f46c09`). Details in the commit messages and in
+[IMPLEMENTATION_TRACKER.md](IMPLEMENTATION_TRACKER.md).
 
 **Intended deliverables:** corporate announcements; results calendar;
 dividend, split and bonus events; event tagging and relevance to held or
@@ -221,7 +225,8 @@ announcements, which has the same open question as phase 4.
 
 ## Phase 10: Daily decision engine
 
-**Status:** Planned.
+**Status:** Complete (`28fb906`). Details in the commit messages and in
+[IMPLEMENTATION_TRACKER.md](IMPLEMENTATION_TRACKER.md).
 
 **Intended deliverables:** a daily research brief combining the scanner,
 fundamentals, technicals, portfolio state and risk limits into
@@ -238,7 +243,8 @@ This phase does not place orders, and the configuration profile keeps
 
 ## Phase 11: Re-point the inherited skills to India
 
-**Status:** Planned.
+**Status:** Complete (`15d0a94`). Details in the commit messages and in
+[IMPLEMENTATION_TRACKER.md](IMPLEMENTATION_TRACKER.md).
 
 **Intended deliverables:** the eleven `trader-*` skills consuming `indiacore`
 instead of their own US calendars and HTTP requests. Currently none of them
@@ -256,7 +262,7 @@ what motivated the provenance guard in the first place.
 
 ---
 
-## Phases 12 to 15
+## Phases 12 to 15 (as originally planned; all complete)
 
 | Phase | Name | Intended deliverables | Dependencies |
 | --- | --- | --- | --- |
@@ -271,8 +277,12 @@ what motivated the provenance guard in the first place.
 
 These hold for every phase and are enforced by `tests/test_repo.py`:
 
-1. **No third-party dependencies.** Standard library only, Python 3.8 floor.
-2. **Only `providers/transport.py` touches the network.**
+1. **`indiacore` has no third-party dependencies.** Standard library only,
+   Python 3.8 floor. Phase 4 deliberately admitted dependencies for the new
+   `investintel` package only (ADR-01 in ARCHITECTURE.md).
+2. **Only `providers/transport.py` touches the network**, for `indiacore` and
+   `investintel` alike (ADR-02; the optional Anthropic SDK is the documented
+   exception).
 3. **The test suite stays offline and deterministic.** Live checks live in
    `live_probe.py`, separate from the suite.
 4. **No provider claims real-time delivery it does not have**, and a provider

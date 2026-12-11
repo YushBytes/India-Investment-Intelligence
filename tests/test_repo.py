@@ -42,6 +42,15 @@ APP = "investintel"
 APP_ROOT = [APP, "pyproject.toml", "requirements.txt", "requirements-dev.txt", "setup.ps1", "start.ps1"]
 
 
+def _commit_exists(sha):
+    import subprocess
+    try:
+        r = subprocess.run(["git", "cat-file", "-e", sha + "^{commit}"], cwd=ROOT, capture_output=True)
+    except OSError:
+        return True   # git unavailable (for example in an sdist): nothing to check against
+    return r.returncode == 0
+
+
 def frontmatter(path):
     with open(path, encoding="utf-8") as fh:
         text = fh.read()
@@ -102,30 +111,33 @@ class Repo(unittest.TestCase):
                             name)
 
     def test_the_roadmap_dates_every_completed_phase_to_a_real_commit(self):
-        """A phase marked complete must name the commit that completed it.
+        """A phase marked complete must name commits that exist in this history.
 
-        The roadmap is the project's own record of what is done. A phase
-        claimed complete with no commit behind it is the one way this file
-        could become a more flattering account than the history.
+        Replaced at the end of phase 15: the earlier version asserted that
+        exactly phases 1 to 3 were complete. Now every completed row except
+        the audit must cite at least one hash, and every hash cited must
+        resolve in git, which a flattering roadmap cannot fake.
         """
         path = os.path.join(ROOT, "docs", "PROJECT_ROADMAP.md")
         with open(path, encoding="utf-8") as fh:
             roadmap = fh.read()
         rows = [line for line in roadmap.splitlines()
                 if line.startswith("| ") and "**Complete**" in line]
-        self.assertEqual(len(rows), 3, "expected phases 1, 2 and 3 complete")
-        hashes = re.findall(r"\b([0-9a-f]{7})\b", " ".join(rows))
-        for sha in ("137c19e", "a2f3cc2"):
-            self.assertIn(sha, hashes, "%s is not cited in the roadmap" % sha)
+        self.assertEqual(len(rows), 15, "every phase row should be marked complete")
+        for row in rows:
+            hashes = re.findall(r"`([0-9a-f]{7})`", row)
+            if "audit only" not in row:
+                self.assertTrue(hashes, row)
+            for sha in hashes:
+                self.assertTrue(_commit_exists(sha), "%s cited in the roadmap is not a commit" % sha)
 
-    def test_the_roadmap_claims_no_phase_beyond_the_third(self):
+    def test_the_roadmap_marks_nothing_planned_as_complete(self):
         path = os.path.join(ROOT, "docs", "PROJECT_ROADMAP.md")
         with open(path, encoding="utf-8") as fh:
             roadmap = fh.read()
-        _, _, later = roadmap.partition("## Phase 4")
-        self.assertTrue(later, "the roadmap stops before phase 4")
-        self.assertNotIn("**Complete**", later,
-                         "a phase beyond the third is marked complete")
+        for line in roadmap.splitlines():
+            if line.startswith("| ") and "Planned" in line:
+                self.assertNotIn("**Complete**", line)
 
     def test_the_core_is_a_package_and_not_a_twelfth_skill(self):
         folder = os.path.join(ROOT, CORE)
@@ -382,17 +394,22 @@ class Repo(unittest.TestCase):
         self.assertIn("Jake Schincariol", licence,
                       "the original copyright notice must not be removed")
 
-    def test_the_readme_claims_no_phase_that_is_not_done(self):
-        """Phases 4 and up are planned. The README must not imply otherwise."""
+    def test_the_readme_cites_real_commits_for_completed_phases(self):
+        """Every hash in the README's completed phases must exist in git.
+
+        Replaced at the end of phase 15: the earlier version required later
+        phases to be listed as planned. The replacement checks what matters,
+        that a completed claim is backed by a commit that exists.
+        """
         with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as fh:
             readme = fh.read()
-        head, _, roadmap = readme.partition("## Roadmap")
-        self.assertIn("Planned", roadmap)
-        self.assertNotIn("| Complete |", roadmap,
-                         "a future phase is marked complete in the roadmap")
-        completed, _, _ = head.partition("## Roadmap")
-        self.assertIn("137c19e", completed)
-        self.assertIn("a2f3cc2", completed)
+        completed = readme.partition("## Completed Phases")[2].partition("## Roadmap")[0]
+        hashes = re.findall(r"`([0-9a-f]{7})`", completed)
+        self.assertIn("137c19e", hashes)
+        self.assertIn("a2f3cc2", hashes)
+        self.assertGreaterEqual(len(hashes), 15)
+        for sha in hashes:
+            self.assertTrue(_commit_exists(sha), "%s cited in the README is not a commit" % sha)
 
     def test_no_em_dashes_and_no_personal_email(self):
         for path in every_text_file():
