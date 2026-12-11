@@ -11,6 +11,7 @@ from __future__ import annotations
 import datetime as dt
 import shutil
 import sqlite3
+import itertools
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
@@ -204,6 +205,7 @@ MIGRATIONS: list[tuple[int, str, str]] = [
 ]
 
 LATEST = MIGRATIONS[-1][0]
+_SAVEPOINTS = itertools.count(1)
 
 
 def now_iso() -> str:
@@ -259,6 +261,18 @@ def migrate(conn: sqlite3.Connection) -> list[int]:
 
 @contextmanager
 def transaction(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
+    """A transaction, or a savepoint when one is already open (so it nests)."""
+    if conn.in_transaction:
+        name = f"sp{next(_SAVEPOINTS)}"
+        conn.execute(f"SAVEPOINT {name}")
+        try:
+            yield conn
+        except Exception:
+            conn.execute(f"ROLLBACK TO {name}")
+            conn.execute(f"RELEASE {name}")
+            raise
+        conn.execute(f"RELEASE {name}")
+        return
     conn.execute("BEGIN")
     try:
         yield conn

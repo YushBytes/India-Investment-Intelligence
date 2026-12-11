@@ -1,0 +1,7 @@
+date,symbol,type,quantity,price,charges,amount,ratio,note,external_id
+2025-01-06,NIFTYBEES.NS,BUY,40,265.00,12.00,,,FICTIONAL demo portfolio - not anyone's real holdings,
+2025-02-03,TCS.NS,BUY,3,4000.00,15.00,,,FICTIONAL demo portfolio,
+2025-03-10,HDFCBANK.NS,BUY,6,1700.00,15.00,,,FICTIONAL demo portfolio,
+2025-06-16,ITC.NS,BUY,25,420.00,14.00,,,FICTIONAL demo portfolio,
+2025-09-15,ITC.NS,SELL,10,410.00,14.00,,,FICTIONAL demo portfolio,
+2025-11-03,BAJFINANCE.NS,BUY,8,1050.00,13.00,,,FICTIONAL demo portfolio,

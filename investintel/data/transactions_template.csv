@@ -1,0 +1,2 @@
+date,symbol,type,quantity,price,charges,amount,ratio,note,external_id
+2026-01-05,EXAMPLE.NS,BUY,10,100.00,15.50,,,example row: delete before importing,
