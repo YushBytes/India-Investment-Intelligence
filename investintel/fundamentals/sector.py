@@ -72,7 +72,8 @@ _BANK_NAME = re.compile(r"\bbank\b", re.I)
 _INSURANCE_NAME = re.compile(r"insurance|assurance|\blife\b|reinsurance", re.I)
 _CAPMKT_NAME = re.compile(
     r"asset management|\bamc\b|exchange|depository|depositories|securities|broking|"
-    r"capital markets|registry|computer age management|wealth|\bcams\b|360 one", re.I)
+    r"capital markets|registry|computer age management|wealth|\bcams\b|360 one|^bse\b|"
+    r"multi commodity|central depository|\bcdsl\b|\bmcx\b", re.I)
 
 
 @dataclass(frozen=True)

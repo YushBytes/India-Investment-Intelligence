@@ -53,7 +53,7 @@ STOCKCHARTS_RSI_DATA = [44.34, 44.09, 44.15, 43.61, 44.33, 44.83, 45.10, 45.42, 
 
 def naive_wilder_rsi(closes, n=14):
     """Wilder's RSI written out longhand, as an independent reference."""
-    ch = [b - a for a, b in zip(closes, closes[1:])]
+    ch = [b - a for a, b in zip(closes, closes[1:], strict=False)]
     g = sum(max(x, 0) for x in ch[:n]) / n
     lo = sum(max(-x, 0) for x in ch[:n]) / n
     out = [100 - 100 / (1 + g / lo)]

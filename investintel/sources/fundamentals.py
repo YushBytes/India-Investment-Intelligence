@@ -89,7 +89,10 @@ class FundamentalsError(RuntimeError):
 
 
 def yahoo_url(yahoo_symbol: str, period1: int = 1262304000, period2: int | None = None) -> str:
-    period2 = period2 or int(dt.datetime(2100, 1, 1).timestamp())
+    # Verified 11 December 2026: a period2 far in the future (year 2100) makes
+    # the endpoint answer 200 with every series empty. A year ahead works.
+    if period2 is None:
+        period2 = int((dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=365)).timestamp())
     names = sorted({n for names in YAHOO_FIELDS.values() for n in names})
     types = ",".join(p + n for p in _PREFIX for n in names)
     return (f"{BASE}{quote(yahoo_symbol, safe='.-^')}?type={types}"

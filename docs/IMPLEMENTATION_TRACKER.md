@@ -11,9 +11,9 @@ interruption. Architecture decisions are in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 | Phase | Name | Status |
 | --- | --- | --- |
-| 4 | Fundamentals and valuation | in progress |
-| 5 | Technical analysis | pending |
-| 6 | Scanner and screener | pending |
+| 4 | Fundamentals and valuation | done (`7d90f0d`, `047b05b`) |
+| 5 | Technical analysis | done (`78b9117`) |
+| 6 | Scanner and screener | done |
 | 7 | Portfolio management | pending |
 | 8 | Risk and allocation | pending |
 | 9 | News, sentiment, macro | pending |
@@ -31,6 +31,15 @@ interruption. Architecture decisions are in [ARCHITECTURE.md](ARCHITECTURE.md).
 - Fixed a phase 3 defect: `validate_bar` raised on 29 February bars
   (commit `810c682`).
 - Wrote ARCHITECTURE.md with ADR-01 to ADR-10.
+- Phase 4: statements, Yahoo and manual sources, metrics, sector routing,
+  valuation (multiples, DCF, reverse DCF, residual income), analysis API.
+  Found and flagged real provider inconsistencies (HDFC Bank equity).
+- Phase 5: price store (Yahoo history validated bar by bar, NSE bhavcopy
+  daily append, re-base detection), indicators, structure, report.
+- Phase 6: NSE universes (NIFTY 50 to Total Market, all NSE equities, ETFs),
+  12 strategies, ten-stage pipeline with failed/excluded/ranked separation.
+  Live NIFTY 50 scan: 50 of 50 analysed, 40 ranked. Found that a Yahoo
+  fundamentals request window ending in 2100 returns empty series; fixed.
 
 ## Pending tasks
 
@@ -54,5 +63,4 @@ section below when it starts.
 
 ## Next action
 
-Phase 4: `investintel` package skeleton, settings and storage, then the
-fundamentals engine.
+Phase 7: portfolio management.

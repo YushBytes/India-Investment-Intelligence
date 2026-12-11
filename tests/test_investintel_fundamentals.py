@@ -301,3 +301,12 @@ def test_no_value_is_nan_or_infinite():
         fin = load(sym)
         for p in fin.annual + fin.quarterly:
             assert all(math.isfinite(f.value) for f in p.figures.values())
+
+
+def test_the_request_window_ends_about_a_year_ahead_not_far_in_the_future():
+    # Regression: period2 in the year 2100 makes Yahoo return every series empty.
+    import re
+    url = fs.yahoo_url("TCS.NS")
+    p2 = int(re.search(r"period2=(\d+)", url).group(1))
+    now = dt.datetime.now(dt.timezone.utc).timestamp()
+    assert now < p2 < now + 400 * 86400
