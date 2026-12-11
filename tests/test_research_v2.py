@@ -521,3 +521,9 @@ def test_cli_out_refuses_the_repository(capsys):
     from investintel.cli import _emit
     with pytest.raises(ValueError):
         _emit({"a": 1}, str(paths.REPO_ROOT / "leak.json"))
+
+
+def test_a_single_string_limitation_is_accepted_as_a_list():
+    # found in the live run: 21 records refused because limitations was a string
+    r = rec(limitations="Yahoo data is unofficial", conflicts_with=None)
+    assert r.limitations == ["Yahoo data is unofficial"] and r.conflicts_with == []

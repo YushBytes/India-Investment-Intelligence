@@ -105,6 +105,15 @@ class EvidenceRecord(BaseModel):
     def _upper(cls, v: str) -> str:
         return v.strip()
 
+    @field_validator("limitations", "conflicts_with", mode="before")
+    @classmethod
+    def _listify(cls, v):
+        # Agents sometimes give one limitation as a string (seen in the live run);
+        # that is a list of one, not a reason to refuse the record.
+        if v is None:
+            return []
+        return [v] if isinstance(v, str) else v
+
 
 def parse_ts(s: str | None) -> dt.datetime | None:
     """ISO date or datetime; naive values are read as IST."""

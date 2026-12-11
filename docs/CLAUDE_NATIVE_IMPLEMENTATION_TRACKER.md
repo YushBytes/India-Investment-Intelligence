@@ -16,9 +16,9 @@ Resume point for any session. Branch `india-migration`; started from
 | I | Research memory and thesis follow-up | Complete | `memory.py`, `iii thesis review` |
 | J | Report format and checks | Complete | `research/workflows/report_template.md`, `report.py` |
 | K | Modes, budgets, efficiency | Complete | `research/workflows/research_modes.md` |
-| L | Tests and live evaluation | In progress | see below |
+| L | Tests and live evaluation | Partial: tests complete; live run stopped at stage 2 (usage limit, then low memory) | see below |
 | M | Security and privacy | Complete | `research/policies/security_and_privacy.md` |
-| N | Commit, push, CI | Pending | |
+| N | Commit, push, CI | Complete | `fddf6e1`, `ce86fa6`, `5b99033`; CI 48808808471 green |
 
 ## Verified facts about the environment (11 December 2026)
 
@@ -33,9 +33,49 @@ Resume point for any session. Branch `india-migration`; started from
 - Subagents get WebSearch and WebFetch only if their `tools` list them.
   This setup gives them to six of the twelve.
 
-## Live evaluation
+## Live evaluation (11 December 2026): partial, stopped by external limits
 
-Recorded below after the run.
+The procedure in `research/evaluation/live_evaluation.md` was used. A fresh
+non-interactive Claude Code session ran the exact acceptance prompt against
+a separate data folder with the FICTIONAL sample portfolio and fictional
+cash, with a narrow allowlist. **The run did not reach the end.**
+
+| Attempt | What happened |
+| --- | --- |
+| 1 | The fresh session saw all twelve agents, ran `iii session` and `research start`, and launched four stage-2 agents in parallel; hooks recorded their start and stop. Subagents wrote compound shell commands (`cd ... && ...; echo $?`, variables, redirects), which the permission system refused. The agents reported `failed` with "none has been guessed" rather than inventing output. Fixed: a one-command-per-call rule in every agent and skill, and `--out FILE` on `iii scan` and `iii tool`. Run abandoned. |
+| 2 | No permission denials. Stage 2 ran in parallel (hook-confirmed). Results below. Then the account's 5-hour usage limit (HTTP 429) stopped the session; the macro agent was cut off mid-task and returned partial output marked incomplete. |
+| 2, resumed | Resumed after the limit reset; the orchestrator recorded the market agent's output and relaunched the macro agent in the background. Claude Code then stopped the process because the computer was critically low on memory. Not restarted without the owner's request. |
+
+Stage-2 results from the live run (FICTIONAL portfolio):
+
+- market-intelligence, completed, hook-confirmed: end-of-day closes for
+  11 Dec 2026 (NIFTY 50 25,921.80, +0.79%; SENSEX 84,605.19; NIFTY BANK
+  64,552.90); trend bullish, breadth weak (49.6% above the 200-day
+  average); S&P 500 fell 2.91% on 10 Dec. It disagreed with the engine and
+  raised market risk from normal to elevated, giving staged deployment.
+  Twenty-one evidence records, three web sources opened.
+- stock-screener, completed: both strategies analysed 499 of 500 NIFTY 500
+  instruments (BAGMANE failed: no stored prices) and ranked 336; nine names
+  across seven industries proposed for deep research (LUPIN, BLS, IEX,
+  NATIONALUM, LICI, ECLERX, ALKEM, HEROMOTOCO, SAGILITY).
+- portfolio-intelligence, completed: holdings worth Rs 43,540.50 against
+  Rs 47,563.40 invested; XIRR -5.25% against NIFTYBEES 6.31% on the same cash
+  flows; Financial Services 44.05% of holdings, above the 30% sector limit;
+  preliminary HOLD on all five.
+- macro-intelligence: cut off by the usage limit; partial output only.
+
+A defect found by the live run and fixed: the market agent gave
+`limitations` as a string, and the registry refused all 21 records. A string
+is now accepted as a one-item list. Re-validating the agent's records gives
+20 accepted and 1 correctly refused: its observation date read "unstated
+session, likely 2026-12-10 (unconfirmed)", which is not a date.
+
+Not demonstrated live: stages 4 to 9 (deep research, risk sizing, critical
+review, synthesis, gates, final report). They are covered by deterministic
+and adversarial tests only, which do not prove agent judgement. A full
+comprehensive run costs more than one 5-hour usage window on this plan
+(attempt 2 used it up during stage 2), so it should be run when the plan
+allows, or in standard mode.
 
 ## Resume checklist
 
