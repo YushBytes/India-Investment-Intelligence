@@ -12,11 +12,43 @@ an automated trading system. It never places, modifies or cancels an order.**
 You act on its research yourself in your broker app (Groww, for its owner)
 and record what you did.
 
+- [Daily research with Claude Code](docs/DAILY_RESEARCH_GUIDE.md): the primary way to use it (V2)
 - [User guide](docs/USER_GUIDE.md): install, daily routine, every command
+- [Research architecture](docs/RESEARCH_ARCHITECTURE.md), [protocol](docs/RESEARCH_PROTOCOL.md),
+  [agent audit](docs/AGENT_AUDIT.md), [agent matrix](docs/AGENT_CAPABILITY_MATRIX.md),
+  [data sources](docs/DATA_SOURCE_REGISTRY.md)
 - [Architecture](docs/ARCHITECTURE.md): layers and decisions (ADR-01 to ADR-10)
 - [Performance](docs/PERFORMANCE.md): measured figures
 - [Skill matrix](docs/SKILL_MATRIX.md): what happened to the inherited skills
 - [Roadmap](docs/PROJECT_ROADMAP.md) and [implementation tracker](docs/IMPLEMENTATION_TRACKER.md)
+
+## Using it: open Claude Code and ask (V2)
+
+Open the repository in Claude Code and type an investment question in plain
+English, for example:
+
+> Analyse today's Indian stock market comprehensively, review my portfolio,
+> systematically screen the NIFTY 500, execute all relevant research agents,
+> verify current financial information and give me the best
+> research-supported investment action plan for my available capital.
+
+`CLAUDE.md` routes the request to one of ten skills (`.claude/skills/`). The
+session checks the IST time, NSE session and data freshness, and confirms
+your cash. It screens the whole universe with the tested screener, then
+launches twelve specialised Claude subagents (`.claude/agents/`) in
+parallel where they are independent:
+
+- market and macroeconomic intelligence;
+- stock screening;
+- fundamental, technical, valuation, news and quantitative research;
+- portfolio and risk;
+- an independent critical reviewer and a chief strategist.
+
+Each agent records its findings with cited, registered evidence, and the
+twelve deterministic quality gates check every proposed action. A
+SubagentStart/Stop hook records which agents actually ran, and the result
+is a fourteen-section report. No server, dashboard or separate API key is
+needed. The `iii` command line and the dashboard still work as before.
 
 ## Project Vision
 
@@ -50,11 +82,15 @@ legitimate answer, and it gives that answer when no stock passes every gate.
 | News and macro | ET, Mint, RBI and Yahoo RSS; event detection; lexicon sentiment; 24 index, sector, currency, commodity and global series; breadth; regime with evidence |
 | Agents | Eleven deterministic agents, an orchestrator with timeouts and failure isolation, ten quality gates, a reviewer that can only downgrade, a full audit trail |
 | Quant | Point-in-time features, walk-forward validation with purging, baselines, promotion rules, realistic backtests with survivorship-bias reporting |
-| Interfaces | `iii` command line, Markdown/HTML/JSON/CSV reports, local FastAPI dashboard, six Claude skills, end-of-day alerts |
+| Claude Code research (V2) | `CLAUDE.md` routing, ten workflow skills, twelve least-privilege subagents, session and freshness check, evidence registry with source tiers and injection screening, twelve quality gates, report checks, hook-verified agent execution, private research memory and thesis follow-up |
+| Interfaces | `iii` command line, Markdown/HTML/JSON/CSV reports, local FastAPI dashboard, six `india-*` plugin skills, end-of-day alerts |
 
 ## Architecture
 
 ```
+  Claude Code: CLAUDE.md -> skills -> 12 subagents   (primary, V2)
+  research support: session, evidence, gates, memory, hooks, report checks
+  -----------------------------------------------------------------------
   iii CLI  |  dashboard (FastAPI + plain JS)  |  Claude skills (india-*)
   -----------------------------------------------------------------------
   agents: market, fundamental, technical, valuation, scanner, news,
@@ -123,7 +159,9 @@ only**: the file exists after the session closes.
 
 ## Roadmap
 
-All fifteen planned phases are complete. Work that remains, because it
+All fifteen planned phases are complete, and the V2 Claude Code-native
+upgrade is tracked in
+[CLAUDE_NATIVE_IMPLEMENTATION_TRACKER.md](docs/CLAUDE_NATIVE_IMPLEMENTATION_TRACKER.md). Work that remains, because it
 depends on data or access this project does not have:
 
 - a point-in-time universe (historical index membership and delisted
@@ -156,7 +194,7 @@ Private data goes to `%LOCALAPPDATA%\IndiaInvestmentIntelligence` (or
 ## Testing
 
 ```powershell
-python -m pytest -q          # offline and deterministic: 1,000+ tests
+python -m pytest -q          # offline and deterministic: 1,100+ tests
 python -m ruff check investintel
 python -m pip_audit -r requirements.txt
 python -m investintel.bench  # performance on your stored data

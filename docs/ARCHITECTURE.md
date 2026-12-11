@@ -164,3 +164,10 @@ There is no code that places, modifies or cancels an order with any broker.
 The profile schema refuses `auto_execute`, intraday, F&O, margin, MTF and
 leverage. Recommendations are research for a person to act on manually in
 Groww, after which the person records the transaction.
+
+### ADR-11 to ADR-15: the Claude Code-native layer (V2)
+
+Claude Code is the primary interface; the deterministic agents become tools;
+subagents never write files; evidence IDs are scoped to a run; agent
+execution is evidenced by SubagentStart/Stop hooks. See
+[RESEARCH_ARCHITECTURE.md](RESEARCH_ARCHITECTURE.md).

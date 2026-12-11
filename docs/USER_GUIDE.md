@@ -7,6 +7,14 @@ The product is research for you to evaluate. It is not investment advice,
 and it never places, modifies or cancels an order. You place orders yourself
 in Groww (or any broker), then record them here.
 
+## 0. The primary way: ask Claude Code
+
+Since V2, the main interface is Claude Code itself: open the repository,
+start `claude`, and ask in plain English. See
+[DAILY_RESEARCH_GUIDE.md](DAILY_RESEARCH_GUIDE.md) for the routine and
+example requests. The commands below remain available, and the research
+agents use them as their tools.
+
 ## 1. Install (Windows)
 
 You need Python 3.13 or 3.14 from python.org (tick "Add python.exe to PATH"
@@ -175,6 +183,17 @@ install `pip install anthropic`, set `ANTHROPIC_API_KEY` in your environment
 (never in a file in the project), and run
 `iii profile set llm_provider=anthropic`. The narrative cannot change any
 recommendation or number. API calls cost money on your Anthropic account.
+
+## 11a. Research runs and past recommendations (V2)
+
+```powershell
+iii session                         # time, NSE session, data and cash freshness
+iii research history                # past Claude research runs
+iii research show --run 7           # agents, gate results and theses of one run
+iii research audit --run 7          # which agents ran, hook confirmation, evidence by tier
+iii thesis review                   # open recommendations against NIFTY 50
+iii thesis review TCS --all
+```
 
 ## 12. Troubleshooting
 
