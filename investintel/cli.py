@@ -17,6 +17,14 @@
     iii backup | iii restore FILE
     iii alerts                       entry-zone, invalidation and review alerts
     iii serve                        the local dashboard
+
+  Claude Code research support (V2):
+    iii session                      IST time, NSE session, data and portfolio freshness
+    iii tool NAME [SYMBOL...]        one deterministic engine as JSON (fundamentals, technicals,
+                                     valuation, news, quant, market, portfolio, risk, charges, allocate)
+    iii evidence add|list|check      the evidence registry
+    iii research start|record-agent|gate|audit|status-block|check-report|finish|show|history|schemas
+    iii thesis review [SYMBOL]       past recommendations against NIFTY 50
 """
 
 from __future__ import annotations
@@ -41,6 +49,23 @@ def _print(obj) -> None:
 def _pf(args):
     from .portfolio import ledger as lg
     return lg.portfolio_id(args.conn, args.portfolio)
+
+
+def _emit(obj, out: str | None, summary=None) -> None:
+    """Print JSON, or save the full JSON to a file outside the repository and print a summary.
+
+    Agents run one command per Bash call (no shell redirection), so large
+    outputs are saved by the command itself.
+    """
+    if not out:
+        _print(obj)
+        return
+    target = Path(out).expanduser()
+    if paths.inside_repo(target):
+        raise ValueError(f"refusing to write {target} inside the repository; use the run directory under III_HOME")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(obj, indent=1, default=str), encoding="utf-8")
+    _print({"saved_to": str(target), "bytes": target.stat().st_size, **(summary or {})})
 
 
 def _date(s: str | None) -> dt.date:
@@ -165,8 +190,13 @@ def cmd_scan(args) -> int:
                             ).run(args.universe or pf.universe, args.strategy or pf.strategies[0], limit=args.limit,
                                   refresh=not args.no_refresh)
     d = res.to_dict(top=args.top)
-    if args.json:
-        _print(d)
+    if args.json or args.out:
+        compact = {k: v for k, v in d.items() if k != "excluded"}
+        compact["excluded_count"] = len(d["excluded"])
+        if args.out:
+            _emit(d, args.out, summary=compact)
+        else:
+            _print(compact if args.compact else d)
         return 0
     print(d["coverage"]["statement"])
     print(f"strategy {d['strategy']['name']}: {d['strategy']['description']}\n")
@@ -358,6 +388,125 @@ def cmd_alerts(args) -> int:
     return 0
 
 
+# ------------------------------------------------- claude-native research (V2)
+
+def _read_json(path: str):
+    if path == "-":
+        return json.loads(sys.stdin.read())
+    from .research.tools import load_json
+    return load_json(path)
+
+
+def cmd_session(args) -> int:
+    from .research import session as ss
+    _print(ss.prepare(args.conn, args.portfolio))
+    return 0
+
+
+def cmd_tool(args) -> int:
+    from .research import tools as tl
+    if args.name == "charges":
+        if args.value is None:
+            print("error: --value is required")
+            return 2
+        _print(tl.charges(args.conn, args.value, args.side, args.exchange))
+        return 0
+    if args.name == "allocate":
+        if not args.file and not args.candidates:
+            print("error: --candidates JSON or --file with the candidates is required")
+            return 2
+        data = json.loads(args.candidates) if args.candidates else _read_json(args.file)
+        _print(tl.allocate(args.conn, data["candidates"] if isinstance(data, dict) else data, args.portfolio,
+                           staged=not args.no_stage))
+        return 0
+    ctx = _ctx(args, refresh=not args.no_refresh)
+    res = tl.run_engine(ctx, args.name, args.symbols, brief=args.brief)
+    _emit(res, args.out, summary=tl.summarise(res) if args.out else None)
+    return 0
+
+
+def cmd_evidence(args) -> int:
+    from .research import evidence as ev
+    if args.action == "add":
+        data = _read_json(args.file)
+        records = data if isinstance(data, list) else data.get("evidence", [data]) if isinstance(data, dict) else []
+        res = ev.add_many(args.conn, records, run_id=args.run, agent=args.agent)
+        _print(res)
+        return 1 if res["refused"] and not res["stored"] else 0
+    if args.action == "check":
+        data = _read_json(args.file)
+        records = data if isinstance(data, list) else data.get("evidence", [data])
+        out = []
+        for r in records:
+            try:
+                derived, issues = ev.validate(ev.EvidenceRecord(**r))
+                out.append({"claim": r.get("claim", "")[:100], **derived, "issues": issues})
+            except ValueError as exc:
+                out.append({"claim": str(r.get("claim", ""))[:100], "issues": [{"severity": "error",
+                                                                                 "message": str(exc)}]})
+        _print(out)
+        return 0
+    if args.run is None:
+        print("error: --run is required")
+        return 2
+    _print(ev.for_run(args.conn, args.run, args.entity))
+    return 0
+
+
+def cmd_research(args) -> int:
+    from .research import gates as gt, memory as mem, report as rp
+    a = args.action
+    if a == "start":
+        res = mem.start_run(args.conn, args.mode, args.workflow, args.request or "", args.universe, args.portfolio)
+        _print(res)
+        return 0
+    if a == "history":
+        _print(mem.history(args.conn, args.limit))
+        return 0
+    if a == "schemas":
+        from .research import schemas
+        for p in schemas.export():
+            print(f"wrote {p}")
+        return 0
+    if args.run is None:
+        print("error: --run is required")
+        return 2
+    if a == "record-agent":
+        out = _read_json(args.file) if args.file else {}
+        _print(mem.record_agent(args.conn, args.run, args.agent, args.status, out, args.summary or "",
+                                args.evidence_quality))
+    elif a == "gate":
+        res = gt.evaluate(args.conn, _read_json(args.file))
+        target = Path(args.out) if args.out else mem.run_dir(args.run) / "gates.json"
+        target.write_text(json.dumps(res, indent=1, default=str), encoding="utf-8")
+        _print(res)
+        print(f"gate result written to {target}")
+    elif a == "audit":
+        _print(mem.audit(args.conn, args.run))
+    elif a == "status-block":
+        print(rp.status_block(mem.get_run(args.conn, args.run), mem.audit(args.conn, args.run)))
+    elif a == "check-report":
+        run = mem.get_run(args.conn, args.run)
+        _print(rp.check(Path(args.report).read_text(encoding="utf-8"), mem.audit(args.conn, args.run), run["mode"]))
+    elif a == "finish":
+        gates = None
+        if args.gates:
+            gates = _read_json(args.gates)
+        elif (mem.run_dir(args.run) / "gates.json").exists():
+            gates = _read_json(str(mem.run_dir(args.run) / "gates.json"))
+        coverage = _read_json(args.coverage) if args.coverage else None
+        _print(mem.finish_run(args.conn, args.run, args.report, coverage, args.limitation or [], gates))
+    elif a == "show":
+        _print(mem.show(args.conn, args.run))
+    return 0
+
+
+def cmd_thesis(args) -> int:
+    from .research import memory as mem
+    _print(mem.review_theses(args.conn, args.symbol, include_closed=args.all))
+    return 0
+
+
 def cmd_serve(args) -> int:
     import uvicorn
     from .api.app import create_app, check_bind
@@ -372,6 +521,7 @@ def cmd_serve(args) -> int:
 def build() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="iii", description="India Investment Intelligence: research only, never trades")
     p.add_argument("--portfolio", default="main", help="portfolio name (default main)")
+    p.add_argument("--home", help="data folder for this command (overrides III_HOME; must be outside the repository)")
     p.add_argument("--version", action="version", version=__version__)
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("doctor", help="check installation, storage and sources")
@@ -394,6 +544,8 @@ def build() -> argparse.ArgumentParser:
     s.add_argument("--top", type=int, default=25)
     s.add_argument("--no-refresh", action="store_true")
     s.add_argument("--json", action="store_true")
+    s.add_argument("--compact", action="store_true", help="JSON without the per-instrument exclusion list")
+    s.add_argument("--out", help="save the full JSON here (outside the repository) and print a compact summary")
     s.set_defaults(fn=cmd_scan)
     s = sub.add_parser("analyze", help="research one stock")
     s.add_argument("symbol")
@@ -461,6 +613,54 @@ def build() -> argparse.ArgumentParser:
     s = sub.add_parser("alerts", help="entry-zone, maximum-price, invalidation and review alerts")
     s.add_argument("--json", action="store_true")
     s.set_defaults(fn=cmd_alerts)
+    s = sub.add_parser("session", help="research stage 1: IST time, NSE session, data and portfolio freshness")
+    s.set_defaults(fn=cmd_session)
+    s = sub.add_parser("tool", help="run one deterministic engine for a research agent (JSON)")
+    s.add_argument("name", choices=["fundamentals", "technicals", "valuation", "news", "quant", "market",
+                                    "portfolio", "risk", "charges", "allocate"])
+    s.add_argument("symbols", nargs="*")
+    s.add_argument("--brief", action="store_true", help="omit the detailed engine report")
+    s.add_argument("--no-refresh", action="store_true", help="use stored data only")
+    s.add_argument("--value", type=float, help="order value for charges")
+    s.add_argument("--side", default="BUY", choices=["BUY", "SELL"])
+    s.add_argument("--exchange", default="NSE", choices=["NSE", "BSE"])
+    s.add_argument("--file", help="candidates JSON for allocate ('-' for standard input)")
+    s.add_argument("--candidates", help="candidates JSON inline, e.g. '[{\"symbol\": \"TCS\", ...}]'")
+    s.add_argument("--no-stage", action="store_true", help="allocate the full gap instead of the first tranche")
+    s.add_argument("--out", help="save the full JSON here (outside the repository) and print a summary")
+    s.set_defaults(fn=cmd_tool)
+    s = sub.add_parser("evidence", help="the evidence registry")
+    s.add_argument("action", choices=["add", "list", "check"])
+    s.add_argument("file", nargs="?", default="-")
+    s.add_argument("--run", type=int)
+    s.add_argument("--agent")
+    s.add_argument("--entity")
+    s.set_defaults(fn=cmd_evidence)
+    s = sub.add_parser("research", help="research runs: start, record agents, gate, audit, finish, history")
+    s.add_argument("action", choices=["start", "record-agent", "gate", "audit", "status-block", "check-report",
+                                      "finish", "show", "history", "schemas"])
+    s.add_argument("--run", type=int)
+    s.add_argument("--mode", default="standard", choices=["quick", "standard", "comprehensive"])
+    s.add_argument("--workflow", default="daily-research")
+    s.add_argument("--request")
+    s.add_argument("--universe")
+    s.add_argument("--agent")
+    s.add_argument("--status", default="completed", choices=["completed", "failed", "partial", "skipped"])
+    s.add_argument("--summary")
+    s.add_argument("--evidence-quality", default="unknown")
+    s.add_argument("--file")
+    s.add_argument("--out")
+    s.add_argument("--report")
+    s.add_argument("--gates")
+    s.add_argument("--coverage")
+    s.add_argument("--limitation", action="append")
+    s.add_argument("--limit", type=int, default=20)
+    s.set_defaults(fn=cmd_research)
+    s = sub.add_parser("thesis", help="review recorded recommendations against NIFTY 50")
+    s.add_argument("action", choices=["review"])
+    s.add_argument("symbol", nargs="?")
+    s.add_argument("--all", action="store_true", help="include closed and superseded theses")
+    s.set_defaults(fn=cmd_thesis)
     s = sub.add_parser("serve", help="start the dashboard")
     s.add_argument("--host", default="127.0.0.1")
     s.add_argument("--port", type=int, default=8765)
@@ -470,6 +670,9 @@ def build() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build().parse_args(argv)
+    if args.home:   # before anything opens the database
+        import os
+        os.environ["III_HOME"] = args.home
     if args.cmd == "cash" and args.action != "show" and args.amount is None:
         print("an amount is required")
         return 2

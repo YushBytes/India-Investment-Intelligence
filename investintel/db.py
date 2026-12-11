@@ -202,6 +202,88 @@ MIGRATIONS: list[tuple[int, str, str]] = [
         updated_at TEXT NOT NULL
     );
     """),
+    (2, "claude-native research memory", """
+    CREATE TABLE ai_runs (
+        id INTEGER PRIMARY KEY,
+        started_at TEXT NOT NULL,
+        finished_at TEXT,
+        mode TEXT NOT NULL CHECK (mode IN ('quick','standard','comprehensive')),
+        workflow TEXT NOT NULL,
+        request TEXT NOT NULL DEFAULT '',
+        universe TEXT,
+        status TEXT NOT NULL CHECK (status IN ('running','completed','incomplete','abandoned')),
+        session_json TEXT NOT NULL DEFAULT '{}',
+        coverage_json TEXT NOT NULL DEFAULT '{}',
+        limitations_json TEXT NOT NULL DEFAULT '[]',
+        gates_json TEXT NOT NULL DEFAULT '{}',
+        report_path TEXT,
+        report_check_json TEXT NOT NULL DEFAULT '{}'
+    );
+    CREATE TABLE ai_agent_executions (
+        id INTEGER PRIMARY KEY,
+        run_id INTEGER NOT NULL REFERENCES ai_runs(id),
+        agent TEXT NOT NULL,
+        recorded_at TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('completed','failed','partial','skipped')),
+        summary TEXT NOT NULL DEFAULT '',
+        evidence_quality TEXT NOT NULL DEFAULT 'unknown',
+        hook_confirmed INTEGER NOT NULL DEFAULT 0,
+        output_json TEXT NOT NULL DEFAULT '{}'
+    );
+    CREATE INDEX ix_ai_exec_run ON ai_agent_executions(run_id);
+    CREATE TABLE evidence (
+        id TEXT PRIMARY KEY,
+        run_id INTEGER REFERENCES ai_runs(id),
+        agent TEXT NOT NULL DEFAULT '',
+        entity TEXT NOT NULL,
+        category TEXT NOT NULL,
+        claim TEXT NOT NULL,
+        source_url TEXT,
+        source_name TEXT NOT NULL DEFAULT '',
+        source_type TEXT NOT NULL,
+        tier INTEGER NOT NULL,
+        published_at TEXT,
+        observed_at TEXT,
+        retrieved_at TEXT NOT NULL,
+        market_session TEXT,
+        data_nature TEXT NOT NULL,
+        values_json TEXT NOT NULL DEFAULT '{}',
+        verification_status TEXT NOT NULL,
+        freshness TEXT NOT NULL,
+        conflicts_json TEXT NOT NULL DEFAULT '[]',
+        limitations_json TEXT NOT NULL DEFAULT '[]',
+        tool_command TEXT,
+        issues_json TEXT NOT NULL DEFAULT '[]',
+        created_at TEXT NOT NULL
+    );
+    CREATE INDEX ix_evidence_run ON evidence(run_id, entity);
+    CREATE TABLE theses (
+        id INTEGER PRIMARY KEY,
+        run_id INTEGER NOT NULL REFERENCES ai_runs(id),
+        created_at TEXT NOT NULL,
+        portfolio TEXT NOT NULL DEFAULT 'main',
+        symbol TEXT NOT NULL,
+        proposed_action TEXT NOT NULL,
+        action TEXT NOT NULL,
+        thesis TEXT NOT NULL DEFAULT '',
+        horizon TEXT NOT NULL DEFAULT '',
+        entry_low REAL, entry_high REAL, max_price REAL,
+        quantity INTEGER,
+        invalidation_price REAL,
+        invalidation_json TEXT NOT NULL DEFAULT '[]',
+        review_date TEXT,
+        ref_price REAL, ref_date TEXT,
+        benchmark TEXT NOT NULL DEFAULT '^NSEI',
+        benchmark_ref_price REAL,
+        evidence_json TEXT NOT NULL DEFAULT '[]',
+        gates_json TEXT NOT NULL DEFAULT '{}',
+        scenarios_json TEXT NOT NULL DEFAULT '{}',
+        status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','closed','superseded')),
+        closed_at TEXT,
+        outcome_note TEXT NOT NULL DEFAULT ''
+    );
+    CREATE INDEX ix_theses_symbol ON theses(symbol, created_at);
+    """),
 ]
 
 LATEST = MIGRATIONS[-1][0]

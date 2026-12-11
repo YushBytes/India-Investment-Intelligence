@@ -1,0 +1,344 @@
+{
+  "$defs": {
+    "Contradiction": {
+      "properties": {
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "resolution": {
+          "default": "",
+          "title": "Resolution",
+          "type": "string"
+        },
+        "resolved": {
+          "default": false,
+          "title": "Resolved",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "description"
+      ],
+      "title": "Contradiction",
+      "type": "object"
+    },
+    "Recommendation": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "BUY",
+            "ACCUMULATE",
+            "HOLD",
+            "WAIT",
+            "REDUCE",
+            "SELL",
+            "AVOID"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "alternatives_compared": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Alternatives Compared",
+          "type": "array"
+        },
+        "contradictions": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Contradiction"
+          },
+          "title": "Contradictions",
+          "type": "array"
+        },
+        "entry_high": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entry High"
+        },
+        "entry_low": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entry Low"
+        },
+        "evidence_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "horizon": {
+          "default": "",
+          "title": "Horizon",
+          "type": "string"
+        },
+        "invalidation_conditions": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Invalidation Conditions",
+          "type": "array"
+        },
+        "invalidation_price": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Invalidation Price"
+        },
+        "max_price": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Price"
+        },
+        "price": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Price"
+        },
+        "price_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Price Date"
+        },
+        "price_evidence_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Price Evidence Id"
+        },
+        "priority": {
+          "default": 99,
+          "title": "Priority",
+          "type": "integer"
+        },
+        "quantity": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Quantity"
+        },
+        "review_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Review Date"
+        },
+        "reviewer": {
+          "$ref": "#/$defs/Review",
+          "default": {
+            "challenges": [],
+            "unresolved": [],
+            "verdict": "not_reviewed"
+          }
+        },
+        "scenarios": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Scenario"
+          },
+          "default": {},
+          "title": "Scenarios",
+          "type": "object"
+        },
+        "sector": {
+          "default": "unknown",
+          "title": "Sector",
+          "type": "string"
+        },
+        "symbol": {
+          "title": "Symbol",
+          "type": "string"
+        },
+        "thesis": {
+          "default": "",
+          "title": "Thesis",
+          "type": "string"
+        },
+        "uses_model_forecast": {
+          "default": false,
+          "title": "Uses Model Forecast",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "symbol",
+        "action"
+      ],
+      "title": "Recommendation",
+      "type": "object"
+    },
+    "Review": {
+      "properties": {
+        "challenges": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Challenges",
+          "type": "array"
+        },
+        "unresolved": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Unresolved",
+          "type": "array"
+        },
+        "verdict": {
+          "default": "not_reviewed",
+          "enum": [
+            "approve",
+            "approve_with_conditions",
+            "reject",
+            "not_reviewed"
+          ],
+          "title": "Verdict",
+          "type": "string"
+        }
+      },
+      "title": "Review",
+      "type": "object"
+    },
+    "Scenario": {
+      "properties": {
+        "assumptions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Assumptions",
+          "type": "array"
+        },
+        "return_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Return Pct"
+        },
+        "value_per_share": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value Per Share"
+        }
+      },
+      "title": "Scenario",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "cash_available": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Cash Available"
+    },
+    "portfolio": {
+      "default": "main",
+      "title": "Portfolio",
+      "type": "string"
+    },
+    "recommendations": {
+      "items": {
+        "$ref": "#/$defs/Recommendation"
+      },
+      "title": "Recommendations",
+      "type": "array"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "run_id",
+    "recommendations"
+  ],
+  "title": "Submission",
+  "type": "object"
+}

@@ -1,0 +1,341 @@
+{
+  "$defs": {
+    "Review": {
+      "additionalProperties": true,
+      "properties": {
+        "challenges": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Challenges",
+          "type": "array"
+        },
+        "independent_checks": {
+          "description": "what the reviewer re-checked itself",
+          "items": {
+            "type": "string"
+          },
+          "title": "Independent Checks",
+          "type": "array"
+        },
+        "symbol": {
+          "title": "Symbol",
+          "type": "string"
+        },
+        "unresolved": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Unresolved",
+          "type": "array"
+        },
+        "verdict": {
+          "enum": [
+            "approve",
+            "approve_with_conditions",
+            "reject"
+          ],
+          "title": "Verdict",
+          "type": "string"
+        }
+      },
+      "required": [
+        "symbol",
+        "verdict"
+      ],
+      "title": "Review",
+      "type": "object"
+    },
+    "SymbolFinding": {
+      "additionalProperties": true,
+      "description": "One instrument's result from a per-symbol agent. Verdict fields depend on the agent.",
+      "properties": {
+        "base_value_per_share": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Base Value Per Share"
+        },
+        "concerns": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Concerns",
+          "type": "array"
+        },
+        "conclusion": {
+          "title": "Conclusion",
+          "type": "string"
+        },
+        "decision": {
+          "anyOf": [
+            {
+              "enum": [
+                "BUY",
+                "ACCUMULATE",
+                "HOLD",
+                "WAIT",
+                "REDUCE",
+                "SELL",
+                "AVOID"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Decision"
+        },
+        "entry_high": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entry High"
+        },
+        "entry_low": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entry Low"
+        },
+        "entry_verdict": {
+          "anyOf": [
+            {
+              "enum": [
+                "attractive",
+                "acceptable",
+                "extended",
+                "unfavourable",
+                "insufficient_data"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entry Verdict"
+        },
+        "evidence_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "invalidation_price": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Invalidation Price"
+        },
+        "material_negative_unresolved": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Material Negative Unresolved"
+        },
+        "max_acceptable_price": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Acceptable Price"
+        },
+        "quality_verdict": {
+          "anyOf": [
+            {
+              "enum": [
+                "strong",
+                "adequate",
+                "weak",
+                "insufficient_data"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Quality Verdict"
+        },
+        "symbol": {
+          "title": "Symbol",
+          "type": "string"
+        },
+        "valuation_verdict": {
+          "anyOf": [
+            {
+              "enum": [
+                "attractive",
+                "fair",
+                "expensive",
+                "insufficient_data"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Valuation Verdict"
+        }
+      },
+      "required": [
+        "symbol",
+        "conclusion"
+      ],
+      "title": "SymbolFinding",
+      "type": "object"
+    }
+  },
+  "additionalProperties": true,
+  "properties": {
+    "agent": {
+      "title": "Agent",
+      "type": "string"
+    },
+    "as_of": {
+      "description": "IST timestamp of the analysis",
+      "title": "As Of",
+      "type": "string"
+    },
+    "conclusion": {
+      "title": "Conclusion",
+      "type": "string"
+    },
+    "disagreements": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Disagreements",
+      "type": "array"
+    },
+    "evidence_ids": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Evidence Ids",
+      "type": "array"
+    },
+    "evidence_quality": {
+      "enum": [
+        "high",
+        "medium",
+        "low",
+        "insufficient"
+      ],
+      "title": "Evidence Quality",
+      "type": "string"
+    },
+    "findings": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/SymbolFinding"
+      },
+      "title": "Findings",
+      "type": "array"
+    },
+    "limitations": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Limitations",
+      "type": "array"
+    },
+    "reviews": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Review"
+      },
+      "title": "Reviews",
+      "type": "array"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "integer"
+    },
+    "sources_opened": {
+      "description": "URLs actually opened, never guessed",
+      "items": {
+        "type": "string"
+      },
+      "title": "Sources Opened",
+      "type": "array"
+    },
+    "status": {
+      "enum": [
+        "completed",
+        "partial",
+        "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "tools_used": {
+      "description": "exact commands and tools actually run",
+      "items": {
+        "type": "string"
+      },
+      "title": "Tools Used",
+      "type": "array"
+    }
+  },
+  "required": [
+    "agent",
+    "run_id",
+    "status",
+    "conclusion",
+    "evidence_quality",
+    "as_of"
+  ],
+  "title": "AgentOutput",
+  "type": "object"
+}

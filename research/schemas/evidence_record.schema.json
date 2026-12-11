@@ -1,0 +1,217 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "agent": {
+      "default": "",
+      "title": "Agent",
+      "type": "string"
+    },
+    "category": {
+      "enum": [
+        "price",
+        "index",
+        "breadth",
+        "sector",
+        "macro",
+        "fundamentals",
+        "valuation",
+        "technicals",
+        "news",
+        "corporate_action",
+        "governance",
+        "shareholding",
+        "portfolio",
+        "risk",
+        "quant",
+        "analyst_target",
+        "other"
+      ],
+      "title": "Category",
+      "type": "string"
+    },
+    "claim": {
+      "maxLength": 2000,
+      "minLength": 3,
+      "title": "Claim",
+      "type": "string"
+    },
+    "conflicts_with": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Conflicts With",
+      "type": "array"
+    },
+    "data_nature": {
+      "enum": [
+        "official",
+        "real_time",
+        "delayed",
+        "end_of_day",
+        "historical",
+        "reported",
+        "estimate",
+        "projection",
+        "opinion",
+        "calculated"
+      ],
+      "title": "Data Nature",
+      "type": "string"
+    },
+    "entity": {
+      "minLength": 1,
+      "title": "Entity",
+      "type": "string"
+    },
+    "id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Id"
+    },
+    "limitations": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Limitations",
+      "type": "array"
+    },
+    "market_session": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Market Session"
+    },
+    "observed_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Observed At"
+    },
+    "published_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Published At"
+    },
+    "retrieved_at": {
+      "title": "Retrieved At",
+      "type": "string"
+    },
+    "run_id": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Run Id"
+    },
+    "source_name": {
+      "default": "",
+      "title": "Source Name",
+      "type": "string"
+    },
+    "source_type": {
+      "enum": [
+        "exchange",
+        "regulator",
+        "government",
+        "company_filing",
+        "company_presentation",
+        "news",
+        "data_provider",
+        "aggregator",
+        "social",
+        "tool_output",
+        "manual_import",
+        "analyst_report",
+        "other"
+      ],
+      "title": "Source Type",
+      "type": "string"
+    },
+    "source_url": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Source Url"
+    },
+    "tool_command": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tool Command"
+    },
+    "values": {
+      "additionalProperties": true,
+      "default": {},
+      "title": "Values",
+      "type": "object"
+    },
+    "verification_status": {
+      "default": "single_source",
+      "enum": [
+        "verified",
+        "corroborated",
+        "single_source",
+        "unverified",
+        "conflicting",
+        "rejected"
+      ],
+      "title": "Verification Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "entity",
+    "category",
+    "claim",
+    "source_type",
+    "retrieved_at",
+    "data_nature"
+  ],
+  "title": "EvidenceRecord",
+  "type": "object"
+}
