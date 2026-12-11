@@ -33,6 +33,11 @@ PROVIDER_MODULES = ["base", "bse", "live_probe", "nse", "registry",
                     "transport", "yahoo"]
 
 
+# Phases 4 to 15: the application package and its packaging files.
+APP = "investintel"
+APP_ROOT = [APP, "pyproject.toml", "requirements.txt", "requirements-dev.txt"]
+
+
 def frontmatter(path):
     with open(path, encoding="utf-8") as fh:
         text = fh.read()
@@ -73,10 +78,14 @@ class Repo(unittest.TestCase):
         # excepted) rather than repo content. The original test filtered only
         # ".git", which made it pass or fail depending on whether pytest had
         # already written its cache.
+        #
+        # Phase 4 added the application package and its packaging files on
+        # purpose (docs/ARCHITECTURE.md, ADR-01). The list stays exact, so an
+        # unplanned top-level entry still fails here.
         root = sorted(d for d in os.listdir(ROOT)
-                      if d == ".claude-plugin" or not d.startswith("."))
+                      if d in (".claude-plugin", ".github") or not d.startswith("."))
         self.assertEqual(root, sorted([".claude-plugin", "LICENSE", "README.md",
-                                       "docs", "tests", CORE] + SKILLS))
+                                       "docs", "tests", CORE] + SKILLS + APP_ROOT))
 
     def test_the_tracking_documents_exist(self):
         for name in ("PROJECT_ROADMAP.md", "DEVELOPMENT_WORKFLOW.md"):
@@ -117,6 +126,32 @@ class Repo(unittest.TestCase):
                          "indiacore is shared code, not a skill")
         for mod in CORE_MODULES:
             self.assertTrue(os.path.exists(os.path.join(folder, mod + ".py")), mod)
+
+    def test_the_application_reaches_the_network_only_through_the_transport(self):
+        """ADR-02: investintel uses indiacore's guarded transport for every request.
+
+        The same rule phase 3 holds indiacore to, applied to the new package:
+        no module imports an HTTP client or a socket directly.
+        """
+        banned = {"urllib.request", "http.client", "requests", "httpx", "socket",
+                  "aiohttp", "urllib3"}
+        folder = os.path.join(ROOT, APP)
+        for base, dirs, files in os.walk(folder):
+            dirs[:] = [d for d in dirs if d != "__pycache__"]
+            for name in files:
+                if not name.endswith(".py"):
+                    continue
+                path = os.path.join(base, name)
+                with open(path, encoding="utf-8") as fh:
+                    tree = ast.parse(fh.read(), path)
+                for node in ast.walk(tree):
+                    mods = []
+                    if isinstance(node, ast.Import):
+                        mods = [a.name for a in node.names]
+                    elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+                        mods = [node.module] + [node.module + "." + a.name for a in node.names]
+                    for mod in mods:
+                        self.assertNotIn(mod, banned, "%s imports %s" % (os.path.relpath(path, ROOT), mod))
 
     def test_the_core_adds_no_dependencies(self):
         """The pack promises nothing to pip install. That has to stay true."""

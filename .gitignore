@@ -6,3 +6,16 @@ trader/
 *.migration.json
 indiacore-cache/
 *.corrupt
+# investintel: private data never lives in the repository (ADR-03). These
+# patterns are a second line of defence in case III_HOME is misconfigured.
+*.db
+*.sqlite
+*.sqlite3
+.env
+.venv/
+*.egg-info/
+build/
+dist/
+iii-home/
+portfolio*.csv
+!investintel/data/*.csv
