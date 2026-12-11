@@ -1,0 +1,33 @@
+{
+  "name": "groww_equity_delivery",
+  "verified_on": "2026-12-11",
+  "sources": [
+    "https://groww.in/pricing",
+    "Income-tax Act sections 111A and 112A as amended by the Finance (No. 2) Act 2024; secondary sources report Budget 2026 left them unchanged"
+  ],
+  "caveats": [
+    "Groww's pricing tables were read as flattened text; the delivery column was inferred from row order. Check the live page.",
+    "Tax rates come from secondary tax guides, not the Act's text. Surcharge and the 4% cess are applied as stated below; confirm against your own position.",
+    "Edit this schedule in settings when rates change. Nothing in the code hardcodes these numbers."
+  ],
+  "brokerage_pct": 0.1,
+  "brokerage_max_inr": 20.0,
+  "brokerage_min_inr": 5.0,
+  "stt_buy_pct": 0.1,
+  "stt_sell_pct": 0.1,
+  "stamp_duty_buy_pct": 0.015,
+  "exchange_txn_pct": {"NSE": 0.00307, "BSE": 0.00375},
+  "sebi_fee_pct": 0.0001,
+  "ipft_pct": 0.0001,
+  "gst_pct": 18.0,
+  "dp_charge_per_sell_inr": 20.0,
+  "dp_charge_note": "depository Rs 3.5 plus Groww Rs 16.5 per sell transaction (Rs 3.25 depository for women account holders); GST applies; Groww part is Rs 0 below Rs 100 debit value",
+  "tax": {
+    "stcg_pct": 20.0,
+    "ltcg_pct": 12.5,
+    "ltcg_annual_exemption_inr": 125000,
+    "long_term_after_days": 365,
+    "cess_pct": 4.0
+  },
+  "settlement": "T+1"
+}
