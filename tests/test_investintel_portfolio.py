@@ -137,7 +137,7 @@ def test_the_fictional_sample_portfolio_imports_cleanly(conn):
     pid = lg.portfolio_id(conn, "demo")
     path = paths.REPO_ROOT / "investintel" / "data" / "sample_portfolio_FICTIONAL.csv"
     rep = im.import_csv(conn, pid, path)
-    assert rep["accepted"] == 6 and not rep["rejected"]
+    assert rep["accepted"] == 7 and not rep["rejected"]   # six trades and the 1:1 bonus
 
 
 # --------------------------------------------------------------- analytics
@@ -187,3 +187,17 @@ def test_etf_overlap_by_membership():
     out = an.etf_overlap(holdings, lambda s: ["TCS", "INFY"] if s == "NIFTYBEES.NS" else None)
     assert out == [{"etf": "NIFTYBEES.NS", "also_held_directly": ["TCS"],
                     "note": "membership overlap only; index weights are not published in the NSE files"}]
+
+
+def test_an_unrecorded_bonus_is_detected_from_adjusted_prices(conn):
+    # HDFC Bank's recorded history halves at its 1:1 bonus (Yahoo split event
+    # 2025-08-26). A lot bought before it at the traded price is twice the
+    # adjusted close, so the bonus must be recorded before the P&L is right.
+    ps = store(conn)
+    pid = lg.portfolio_id(conn)
+    adj = ps.price_on("HDFCBANK.NS", D(2025, 3, 10))
+    buy(conn, pid, D(2025, 3, 10), "HDFCBANK", 6, round(adj * 2, 2))
+    found = an.unrecorded_corporate_actions(conn, pid, ps)
+    assert found and found[0]["symbol"] == "HDFCBANK.NS" and found[0]["likely_ratio"].startswith("2 ")
+    lg.add(conn, pid, lg.Txn(D(2025, 8, 26), "HDFCBANK", "BONUS", 0, ratio=(1, 1)))
+    assert an.unrecorded_corporate_actions(conn, pid, ps) == []

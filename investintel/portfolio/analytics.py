@@ -67,6 +67,38 @@ def _industry_map(conn: sqlite3.Connection) -> dict[str, str]:
     return out
 
 
+COMMON_RATIOS = (1.5, 2, 3, 4, 5, 6, 10, 20)
+
+
+def unrecorded_corporate_actions(conn: sqlite3.Connection, pid: int, store: PriceStore) -> list[dict]:
+    """Lots whose recorded cost disagrees with the split-adjusted price on the day bought.
+
+    The price store's closes are adjusted for every later split and bonus.
+    If a lot was bought at Rs 1,700 and the adjusted close that day is
+    Rs 850, a 1:1 bonus or a 2:1 split since then has not been recorded, and
+    the holding's quantity and P&L are wrong until it is. The factor is an
+    estimate rounded to a common ratio; the owner confirms it from the
+    company's announcement before recording it.
+    """
+    out = []
+    rp = lg.replay(conn, pid)
+    for sym, h in rp.holdings.items():
+        for lot in h.lots:
+            adj = store.price_on(sym, lot.bought)
+            if not adj or adj <= 0:
+                continue
+            ratio = lot.unit_cost / adj
+            if ratio > 1.6:
+                nearest = min(COMMON_RATIOS, key=lambda r: abs(r - ratio))
+                out.append({"symbol": sym, "bought": lot.bought.isoformat(), "recorded_unit_cost": round(lot.unit_cost, 2),
+                            "adjusted_close_that_day": round(adj, 2), "implied_factor": round(ratio, 2),
+                            "likely_ratio": f"{nearest:g} new shares per old share",
+                            "action": f"record the split or bonus with 'iii portfolio add {sym} SPLIT --ratio "
+                                      f"{nearest:g}:1 --date <ex-date>' after checking the company announcement"})
+                break
+    return out
+
+
 def valuation(conn: sqlite3.Connection, pid: int, store: PriceStore | None = None,
               industries: dict[str, str] | None = None, as_of: dt.date | None = None) -> dict:
     store = store or PriceStore(conn)
@@ -119,6 +151,7 @@ def valuation(conn: sqlite3.Connection, pid: int, store: PriceStore | None = Non
                           "hhi": round(float(sum(w * w for w in weights)), 4) if weights else None,
                           "effective_positions": round(1 / sum(w * w for w in weights), 2) if weights else None},
         "realised_lots": rp.realised_lots,
+        "unrecorded_corporate_actions": unrecorded_corporate_actions(conn, pid, store),
     }
 
 

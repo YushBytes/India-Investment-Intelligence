@@ -75,6 +75,11 @@ inject `FixtureTransport`. A repository test asserts that no module in
 `investintel` imports `urllib.request`, `http.client`, `requests`, `httpx`
 or `socket` directly.
 
+One documented exception: the optional LLM narrative (ADR-06) uses the
+official `anthropic` SDK, which has its own HTTPS client. It is an optional
+extra, imported only when the owner enables narratives in the profile and
+sets `ANTHROPIC_API_KEY`, and the key is read from the environment only.
+
 ### ADR-03: private data lives under III_HOME, never in the repository
 
 `III_HOME` defaults to `%LOCALAPPDATA%\IndiaInvestmentIntelligence` on

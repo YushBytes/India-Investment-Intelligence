@@ -63,7 +63,7 @@ class InvestmentProfile(BaseModel):
 
     # optional narrative model; never required, never decides
     llm_provider: Literal["none", "anthropic"] = "none"
-    llm_model: str = "claude-sonnet-5-5"
+    llm_model: str = "claude-opus-5-5"
 
     # prohibited: present so a request to enable them fails loudly
     auto_execute: bool = False

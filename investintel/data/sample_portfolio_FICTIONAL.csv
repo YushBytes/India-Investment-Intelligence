@@ -5,3 +5,4 @@ date,symbol,type,quantity,price,charges,amount,ratio,note,external_id
 2025-06-16,ITC.NS,BUY,25,420.00,14.00,,,FICTIONAL demo portfolio,
 2025-09-15,ITC.NS,SELL,10,410.00,14.00,,,FICTIONAL demo portfolio,
 2025-11-03,BAJFINANCE.NS,BUY,8,1050.00,13.00,,,FICTIONAL demo portfolio,
+2025-08-26,HDFCBANK.NS,BONUS,,,,,1:1,FICTIONAL demo portfolio (HDFC Bank 1:1 bonus; Yahoo split event dated 2025-08-26),
