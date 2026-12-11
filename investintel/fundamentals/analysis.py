@@ -112,10 +112,16 @@ def red_flags(fin: st.Financials, ms: mt.MetricSet, family: str) -> list[dict]:
     losses = sum(1 for p in fin.annual[-3:] if (p.get("net_income") or 0) < 0)
     if losses >= 2:
         flag("repeated_losses", "high", f"losses in {losses} of the last {min(3, len(fin.annual))} years")
-    if family not in sec.LENDERS:
+    if family not in sec.FINANCIALS:
+        # Negative operating cash with profits is often working capital being
+        # built (infrastructure, realty); with losses it is a business burning cash.
         neg_ocf = sum(1 for p in fin.annual[-3:] if (p.get("operating_cash_flow") or 0) < 0)
         if neg_ocf >= 2:
-            flag("negative_operating_cash", "high", f"negative operating cash flow in {neg_ocf} recent years")
+            burning = losses >= 1
+            flag("negative_operating_cash", "high" if burning else "medium",
+                 f"negative operating cash flow in {neg_ocf} recent years"
+                 + ("" if burning else " while profitable (working capital build or a financing arm "
+                                       "in consolidated figures)"))
         de = ms.get("debt_to_equity")
         if de is not None and de > 2:
             flag("high_leverage", "high", f"debt to equity {de:.2f}x")
