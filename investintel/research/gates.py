@@ -133,7 +133,17 @@ def _completed(execs: dict[str, dict], agent: str) -> bool:
     return bool(e and e["status"] in ("completed", "partial"))
 
 
-def evaluate(conn: sqlite3.Connection, sub: Submission | dict, now: dt.datetime | None = None) -> dict:
+def etf_symbols() -> set[str]:
+    """Symbols on NSE's ETF list (cached file). Empty if it cannot be read: then nothing gets ETF treatment."""
+    try:
+        from ..sources import universe as un
+        return {i.symbol.upper() for i in un.load_etfs().instruments}
+    except Exception:  # noqa: BLE001  unavailable list means no ETF exemption, never a guess
+        return set()
+
+
+def evaluate(conn: sqlite3.Connection, sub: Submission | dict, now: dt.datetime | None = None,
+             etfs: set[str] | None = None) -> dict:
     """Apply the gates to every recommendation; returns the gated set and the allocation check."""
     from ..portfolio import analytics as an
     from ..portfolio import ledger as lg
@@ -179,6 +189,11 @@ def evaluate(conn: sqlite3.Connection, sub: Submission | dict, now: dt.datetime 
     news = _agent_items(outputs, "news-catalyst")
     reviews = _agent_items(outputs, "critical-reviewer", "reviews")
     approved_models = conn.execute("SELECT COUNT(*) FROM models WHERE status='approved'").fetchone()[0]
+    # Found in the live audit: the company-specific gates made an index ETF impossible to buy.
+    # An instrument confirmed on NSE's ETF list is judged as index exposure for gates 3 to 5.
+    if etfs is None and any(r.action in ("BUY", "ACCUMULATE") for r in sub.recommendations):
+        etfs = etf_symbols()
+    etfs = {e.upper() for e in (etfs or set())}
 
     all_ids = sorted({i for r in sub.recommendations for i in r.evidence_ids + ([r.price_evidence_id]
                                                                                  if r.price_evidence_id else [])})
@@ -226,15 +241,22 @@ def evaluate(conn: sqlite3.Connection, sub: Submission | dict, now: dt.datetime 
             stale = [c["id"] for c in cited if c["freshness"] == "stale"]
             put("data_freshness", behind is not None and behind <= MAX_PRICE_SESSIONS_BEHIND and not stale,
                 f"price {behind} session(s) behind {last_session}" + (f"; stale evidence {stale}" if stale else ""))
+            is_etf = sym in etfs
             # 3 verified fundamentals
             fund = [c for c in cited if c["category"] in ("fundamentals", "shareholding")]
             vf = [c for c in fund if c["verification_status"] in ("verified", "corroborated") and c["tier"] <= 2]
-            put("verified_fundamentals", bool(vf), f"{len(vf)} verified or corroborated fundamental record(s) of "
-                                                   f"{len(fund)} cited")
+            if is_etf:
+                put("verified_fundamentals", True, "ETF confirmed on NSE's ETF list: company fundamentals do not apply")
+            else:
+                put("verified_fundamentals", bool(vf), f"{len(vf)} verified or corroborated fundamental record(s) of "
+                                                       f"{len(fund)} cited")
             # 4 business quality (from the fundamental agent's own record)
             fq = (fundamental.get(sym) or {}).get("quality_verdict")
-            put("business_quality", _completed(execs, "fundamental-research") and fq in ("strong", "adequate"),
-                f"fundamental research verdict: {fq or 'none recorded'}")
+            if is_etf:
+                put("business_quality", True, "ETF: diversified index exposure, judged on tracking and risk instead")
+            else:
+                put("business_quality", _completed(execs, "fundamental-research") and fq in ("strong", "adequate"),
+                    f"fundamental research verdict: {fq or 'none recorded'}")
             # 5 valuation
             vv = valuation.get(sym) or {}
             verdict = vv.get("valuation_verdict")
@@ -243,7 +265,9 @@ def evaluate(conn: sqlite3.Connection, sub: Submission | dict, now: dt.datetime 
             base_v = sc["base"].value_per_share if "base" in sc else None
             agent_max = vv.get("max_acceptable_price")
             why5 = [f"valuation verdict {verdict or 'none recorded'}"]
-            ok5 = _completed(execs, "valuation-analyst") and verdict in ("attractive", "fair") and have_sc
+            ok5 = (is_etf or (_completed(execs, "valuation-analyst") and verdict in ("attractive", "fair"))) and have_sc
+            if is_etf:
+                why5[0] = "ETF: no company valuation verdict required; scenarios and price limits still checked"
             if not have_sc:
                 why5.append("bear, base and bull scenarios each need stated assumptions")
             if r.max_price is None or r.entry_low is None or r.entry_high is None:
@@ -265,7 +289,8 @@ def evaluate(conn: sqlite3.Connection, sub: Submission | dict, now: dt.datetime 
             ok6 = len(r.thesis.strip()) >= 40 and len(cited) >= 3 and len(cats) >= 2 and bool(cats - WEAK_ONLY)
             put("identifiable_thesis", ok6 and not unknown and not foreign,
                 f"{len(cited)} registered evidence record(s) across {sorted(cats)}"
-                + ("; thesis rests only on technicals, news or analyst targets" if cats and not cats - WEAK_ONLY else ""))
+                + ("; thesis rests only on technicals, news or analyst targets" if cats and not cats - WEAK_ONLY else "")
+                + ("; cites unregistered or other-run evidence" if unknown or foreign else ""))
             # 7 downside
             bear = sc.get("bear")
             ok7 = bool(bear and bear.assumptions) and r.invalidation_price is not None and \

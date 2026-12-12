@@ -98,7 +98,9 @@ regulator, government, company_filing, company_presentation, news,
 data_provider, aggregator, tool_output, manual_import, analyst_report,
 other), `source_url` (web) or `tool_command` (exact iii command),
 `source_name`, `published_at`, `observed_at` (the date or period the value
-belongs to), `retrieved_at` (now, ISO with +05:30), `data_nature`
+belongs to: an ISO date, `YYYY-MM` for a month, or the period in words), `retrieved_at`
+(copy `now_ist` from an `iii session` you run at the start of your task; you
+have no clock, so never estimate a later time), `data_nature`
 (official, delayed, end_of_day, historical, reported, estimate, projection,
 opinion, calculated), `values` (numbers), `verification_status` (verified =
 you checked it against a tier 1 source; corroborated = two independent

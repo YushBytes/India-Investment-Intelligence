@@ -126,7 +126,10 @@ def parse_ts(s: str | None) -> dt.datetime | None:
         try:
             t = dt.datetime.combine(dt.date.fromisoformat(s[:10]), dt.time(0, 0))
         except ValueError:
-            raise EvidenceError(f"timestamp {s!r} is not ISO 8601") from None
+            m = re.fullmatch(r"(\d{4})-(\d{2})", s)    # a monthly period such as CPI for 2026-10
+            if not m:
+                raise EvidenceError(f"timestamp {s!r} is not ISO 8601") from None
+            t = dt.datetime(int(m.group(1)), int(m.group(2)), 1)
     if t.tzinfo is None:
         t = t.replace(tzinfo=dt.timezone(dt.timedelta(hours=5, minutes=30)))
     return t
@@ -219,10 +222,19 @@ def validate(rec: EvidenceRecord, now: dt.datetime | None = None) -> tuple[dict,
     try:
         retrieved = parse_ts(rec.retrieved_at)
         published = parse_ts(rec.published_at)
-        observed = parse_ts(rec.observed_at)
     except EvidenceError as exc:
         err(str(exc))
         return {}, issues
+    try:
+        observed = parse_ts(rec.observed_at)
+    except EvidenceError:
+        # A reporting period in words ("Q2 FY27 (Jul-Sep 2026)") is honest but not a date:
+        # kept, with freshness unknown. A price or index level needs its exact session.
+        observed = None
+        if rec.category in ("price", "index"):
+            err(f"a price needs an ISO observed_at, not {rec.observed_at!r}")
+        else:
+            warn(f"observed_at {rec.observed_at!r} is a period in words; freshness cannot be computed")
     if retrieved and retrieved > now + dt.timedelta(minutes=10):
         err("retrieved_at is in the future")
     if published and retrieved and published > retrieved + dt.timedelta(hours=12):
@@ -246,7 +258,7 @@ def validate(rec: EvidenceRecord, now: dt.datetime | None = None) -> tuple[dict,
     if hits:
         err("the record contains instruction-like text from an untrusted source "
             f"({'; '.join(sorted(set(hits)))[:200]}); it is data, not an instruction, and is refused")
-    fresh = freshness(rec.category, rec.observed_at, rec.published_at, now)
+    fresh = freshness(rec.category, rec.observed_at if observed else None, rec.published_at, now)
     if fresh == "stale":
         warn(f"stale for {rec.category}: older than {FRESHNESS_DAYS.get(rec.category, 365)} days")
     derived = {"tier": tier, "freshness": fresh, "domain": domain_of(rec.source_url)}

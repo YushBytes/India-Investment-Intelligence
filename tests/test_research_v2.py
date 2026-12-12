@@ -292,7 +292,7 @@ def test_audit_lists_missing_required_agents(conn, tmp_path):
 def test_finish_run_records_theses_and_review_tracks_them(conn, tmp_path):
     fictional_portfolio(conn)
     run, events = full_run(conn, tmp_path)
-    g = gt.evaluate(conn, submission(run), now=NOW)
+    g = gt.evaluate(conn, submission(run), now=NOW, etfs=set())
     out = mem.finish_run(conn, run, gate_result=g, events_path=events)
     assert out["status"] == "completed" and len(out["theses_recorded"]) == 1
     put_prices(conn, "BETA.NS", [("2026-12-10", 495.0), ("2026-12-11", 500.0), ("2026-12-14", 430.0)])
@@ -309,7 +309,7 @@ def test_finish_run_records_theses_and_review_tracks_them(conn, tmp_path):
 def gate(conn, tmp_path, sub_over=None, **run_kw):
     fictional_portfolio(conn, run_kw.pop("cash", 100000.0))
     run, _ = full_run(conn, tmp_path, **run_kw)
-    res = gt.evaluate(conn, submission(run, **(sub_over or {})), now=NOW)
+    res = gt.evaluate(conn, submission(run, **(sub_over or {})), now=NOW, etfs=set())
     return res["recommendations"][0], res
 
 
@@ -372,7 +372,7 @@ def test_thesis_on_technicals_and_analyst_targets_alone_fails(conn, tmp_path):
                       source_url="https://economictimes.indiatimes.com/x", verification_status="single_source"),
         evidence_item("NEW-02", "BETA", "news", "Order win (FICTIONAL)", source_type="news", tool_command=None,
                       source_url="https://www.livemint.com/x", verification_status="single_source")])
-    res = gt.evaluate(conn, submission(run, evidence_ids=["TEC-01", "NEW-01", "NEW-02"]), now=NOW)
+    res = gt.evaluate(conn, submission(run, evidence_ids=["TEC-01", "NEW-01", "NEW-02"]), now=NOW, etfs=set())
     r = res["recommendations"][0]
     assert {"identifiable_thesis", "verified_fundamentals"} <= set(r["failed_gates"])
     assert "only on technicals" in r["gates"]["identifiable_thesis"]["reason"]
@@ -387,7 +387,7 @@ def test_an_existing_holding_failing_gates_becomes_hold_and_nothing_is_upgraded(
          "price_evidence_id": None},
         {"symbol": "GAMMA", "action": "WAIT", "thesis": "FICTIONAL"},
     ]
-    res = gt.evaluate(conn, sub, now=NOW)
+    res = gt.evaluate(conn, sub, now=NOW, etfs=set())
     by = {r["symbol"]: r for r in res["recommendations"]}
     assert by["ALPHA"]["final_action"] == "HOLD" and by["GAMMA"]["final_action"] == "WAIT"
 
@@ -396,7 +396,7 @@ def test_cash_not_confirmed_today_blocks_buys(conn, tmp_path):
     fictional_portfolio(conn)
     conn.execute("UPDATE cash_ledger SET entry_date='2026-12-01'")
     run, _ = full_run(conn, tmp_path)
-    r = gt.evaluate(conn, submission(run), now=NOW)["recommendations"][0]
+    r = gt.evaluate(conn, submission(run), now=NOW, etfs=set())["recommendations"][0]
     assert "feasible_allocation" in r["failed_gates"] and "not confirmed" in r["gates"]["feasible_allocation"]["reason"]
 
 
@@ -405,7 +405,7 @@ def test_two_buys_cannot_jointly_overspend(conn, tmp_path):
     run, _ = full_run(conn, tmp_path)
     sub = submission(run, quantity=2, cash_available=2000.0)
     sub["recommendations"].append({**sub["recommendations"][0], "priority": 2})
-    res = gt.evaluate(conn, sub, now=NOW)
+    res = gt.evaluate(conn, sub, now=NOW, etfs=set())
     acts = [r["final_action"] for r in res["recommendations"]]
     assert acts == ["BUY", "WAIT"], [r["gates"]["feasible_allocation"] for r in res["recommendations"]]
     assert res["cash"]["planned_outlay"] <= res["cash"]["budget_after_reserve"]
@@ -417,7 +417,7 @@ def test_sell_more_than_held_is_refused(conn, tmp_path):
     sub = {"run_id": run, "recommendations": [
         {"symbol": "ALPHA", "action": "SELL", "quantity": 11, "thesis": "FICTIONAL: thesis broken by a guidance cut.",
          "evidence_ids": ["FUN-01", "FUN-02"]}]}
-    r = gt.evaluate(conn, sub, now=NOW)["recommendations"][0]
+    r = gt.evaluate(conn, sub, now=NOW, etfs=set())["recommendations"][0]
     assert r["final_action"] == "HOLD" and "position_exists" in r["failed_gates"]
 
 
@@ -426,7 +426,7 @@ def test_evidence_from_another_run_cannot_be_cited(conn, tmp_path):
     run1, _ = full_run(conn, tmp_path)
     run2, _ = full_run(conn, tmp_path)
     sub = submission(run2, evidence_ids=[f"R{run1}:FUN-01", f"R{run1}:FUN-02", "VAL-01", "TEC-01"])
-    r = gt.evaluate(conn, sub, now=NOW)["recommendations"][0]
+    r = gt.evaluate(conn, sub, now=NOW, etfs=set())["recommendations"][0]
     assert r["final_action"] != "BUY" and "another research run" in json.dumps(r["gates"])
 
 
@@ -527,3 +527,35 @@ def test_a_single_string_limitation_is_accepted_as_a_list():
     # found in the live run: 21 records refused because limitations was a string
     r = rec(limitations="Yahoo data is unofficial", conflicts_with=None)
     assert r.limitations == ["Yahoo data is unofficial"] and r.conflicts_with == []
+
+
+def test_monthly_and_worded_periods_found_in_the_live_audit():
+    # live audit: CPI for "2026-10" and GDP for "Q2 FY27" were refused as non-ISO
+    derived, issues = ev.validate(rec(category="macro", observed_at="2026-10", published_at="2026-11"), NOW)
+    assert not [i for i in issues if i["severity"] == "error"] and derived["freshness"] in ("fresh", "acceptable")
+    derived, issues = ev.validate(rec(category="macro", observed_at="Q2 FY27 (Jul-Sep 2026)"), NOW)
+    assert not [i for i in issues if i["severity"] == "error"] and derived["freshness"] in ("fresh", "acceptable", "unknown")
+    assert any("period in words" in i["message"] for i in issues)
+    assert errors(rec(category="price", observed_at="last week"))   # a price still needs its session
+
+
+def test_estimated_retrieval_times_in_the_future_are_refused():
+    # live audit: an agent stamped retrieved_at 12 minutes after the real clock
+    late = (NOW + dt.timedelta(minutes=14)).isoformat()
+    assert any("in the future" in e for e in errors(rec(retrieved_at=late)))
+
+
+def test_a_confirmed_etf_can_pass_without_company_fundamentals(conn, tmp_path):
+    # live audit: company-only gates made NIFTYBEES impossible to buy
+    fictional_portfolio(conn)
+    run, _ = full_run(conn, tmp_path)
+    sub = submission(run, evidence_ids=["VAL-01", "TEC-01", "FUN-01"])   # no verified fundamentals for an ETF
+    as_stock = gt.evaluate(conn, sub, now=NOW, etfs=set())["recommendations"][0]
+    as_etf = gt.evaluate(conn, sub, now=NOW, etfs={"BETA"})["recommendations"][0]
+    assert as_etf["gates"]["verified_fundamentals"]["passed"] and as_etf["gates"]["business_quality"]["passed"]
+    assert "ETF" in as_etf["gates"]["verified_fundamentals"]["reason"]
+    # everything else still applies to an ETF
+    unreviewed = gt.evaluate(conn, submission(run, reviewer={"verdict": "approve"}, alternatives_compared=["GAMMA"]),
+                             now=NOW, etfs={"BETA"})["recommendations"][0]
+    assert "alternatives_compared" in unreviewed["failed_gates"] and unreviewed["final_action"] == "WAIT"
+    assert as_stock["gates"]["verified_fundamentals"]["passed"] is True   # FUN-01 corroborated tool output

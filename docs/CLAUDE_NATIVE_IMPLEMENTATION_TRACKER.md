@@ -83,3 +83,43 @@ allows, or in standard mode.
 2. `.venv/Scripts/python.exe -m pytest -q` (install `requirements-dev.txt` if
    pytest is missing).
 3. Continue at the first phase not marked Complete.
+
+## Operational audit (12 December 2026): complete nine-stage run
+
+Run in this Claude Code session (which listed all twelve agent types and ten
+skills), against a separate data folder holding a FICTIONAL investor: Rs 15,000
+cash, no holdings. Small-portfolio demo profile: 20% max position, 40% max
+sector, 2 tranches. Under the default profile (10% cap, 3 tranches, Rs 1,000
+minimum order), no order is possible for a Rs 15,000 empty portfolio: the engine
+skips even NIFTYBEES ("order Rs 296 below the Rs 1,000 minimum").
+
+- Run 1: 05:31 to 06:05 UTC (33 minutes), at most two agents at a time. All
+  twelve agents ran and were recorded. 24 hook events confirm every start and
+  stop. 107 evidence records were stored (tier 1: 4, tier 2: 79, tier 3: 24).
+  Stages 1 to 9 are complete; report check passed; 8 theses recorded.
+- Screening: two strategies, each analysed 499 of 500 NIFTY 500 instruments
+  (BAGMANE: no stored prices), 163 excluded, 336 ranked; 7 names researched.
+- Outcome: no stock passed. NIFTYBEES tranche 1 was proposed as BUY and the
+  gates downgraded it to WAIT: the close of 295.96 is above the 295.20 maximum
+  (not executable now), and its price record was refused.
+- Controlled disagreement tests (6 controlled BUYs on run 1's real records) were
+  all downgraded, each by the gate for its conflict. Valuation above the
+  valuation agent's maximum, concentration (37% against 20%), an unresolved
+  negative news finding, an unapproved model forecast, and a misreported
+  reviewer verdict each failed their gate.
+
+Defects found by the audit and fixed (tests added):
+- Monthly periods (`2026-10`) were refused as non-ISO dates. Periods written in
+  words now give a warning; prices still need an exact date.
+- Agents have no clock and estimated retrieval times later than the real time.
+  The registry refused those records (correct); the agent rule now says to copy
+  `now_ist` from `iii session`. The strategist still ignored it once.
+- The schema required `conclusion` on market-level findings. Now optional.
+- The company-specific gates made an index ETF impossible to buy. ETFs
+  confirmed on NSE's ETF list are now judged as index exposure for gates 3 to 5.
+- Gate 6's reason did not mention unregistered citations. It now does.
+
+Known remaining issues: agents put summary objects into `findings` (contract
+warnings only; the gates read per-symbol items). Tier-1 filings were often
+unreachable (404, timeouts). Gate 3 then fails every stock whose figures are
+corroborated only by aggregators.

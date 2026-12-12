@@ -73,6 +73,7 @@
           "type": "array"
         },
         "conclusion": {
+          "default": "",
           "title": "Conclusion",
           "type": "string"
         },
@@ -226,8 +227,7 @@
         }
       },
       "required": [
-        "symbol",
-        "conclusion"
+        "symbol"
       ],
       "title": "SymbolFinding",
       "type": "object"

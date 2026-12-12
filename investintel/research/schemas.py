@@ -23,7 +23,7 @@ OUT_DIR = paths.REPO_ROOT / "research" / "schemas"
 class SymbolFinding(BaseModel):
     """One instrument's result from a per-symbol agent. Verdict fields depend on the agent."""
     symbol: str
-    conclusion: str
+    conclusion: str = ""   # market- and macro-level findings carry their conclusion at the top level
     quality_verdict: Literal["strong", "adequate", "weak", "insufficient_data"] | None = None
     valuation_verdict: Literal["attractive", "fair", "expensive", "insufficient_data"] | None = None
     max_acceptable_price: float | None = None
